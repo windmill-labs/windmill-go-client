@@ -10411,6 +10411,19 @@ type GetAppEmbedTokenByCustomPathParams struct {
 	SdkConsent *SdkConsent `form:"sdk_consent,omitempty" json:"sdk_consent,omitempty"`
 }
 
+// LoginTotpEnableJSONBody defines parameters for LoginTotpEnable.
+type LoginTotpEnableJSONBody struct {
+	Code     string `json:"code"`
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
+// LoginTotpSetupJSONBody defines parameters for LoginTotpSetup.
+type LoginTotpSetupJSONBody struct {
+	Email    string `json:"email"`
+	Password string `json:"password"`
+}
+
 // ConsumeLoginLinkParams defines parameters for ConsumeLoginLink.
 type ConsumeLoginLinkParams struct {
 	Rd *string `form:"rd,omitempty" json:"rd,omitempty"`
@@ -16250,6 +16263,12 @@ type RemoveBlacklistAgentTokenJSONRequestBody RemoveBlacklistAgentTokenJSONBody
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = Login
 
+// LoginTotpEnableJSONRequestBody defines body for LoginTotpEnable for application/json ContentType.
+type LoginTotpEnableJSONRequestBody LoginTotpEnableJSONBody
+
+// LoginTotpSetupJSONRequestBody defines body for LoginTotpSetup for application/json ContentType.
+type LoginTotpSetupJSONRequestBody LoginTotpSetupJSONBody
+
 // RequestPasswordResetJSONRequestBody defines body for RequestPasswordReset for application/json ContentType.
 type RequestPasswordResetJSONRequestBody RequestPasswordResetJSONBody
 
@@ -20090,6 +20109,16 @@ type ClientInterface interface {
 
 	Login(ctx context.Context, body LoginJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// LoginTotpEnableWithBody request with any body
+	LoginTotpEnableWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	LoginTotpEnable(ctx context.Context, body LoginTotpEnableJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// LoginTotpSetupWithBody request with any body
+	LoginTotpSetupWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	LoginTotpSetup(ctx context.Context, body LoginTotpSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ConsumeLoginLink request
 	ConsumeLoginLink(ctx context.Context, token string, params *ConsumeLoginLinkParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -20770,6 +20799,9 @@ type ClientInterface interface {
 	EnableTotpWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	EnableTotp(ctx context.Context, body EnableTotpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListTotpEnabledUsers request
+	ListTotpEnabledUsers(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// RegenerateTotpRecoveryCodesWithBody request with any body
 	RegenerateTotpRecoveryCodesWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -23952,6 +23984,54 @@ func (c *Client) Login(ctx context.Context, body LoginJSONRequestBody, reqEditor
 	return c.Client.Do(req)
 }
 
+func (c *Client) LoginTotpEnableWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewLoginTotpEnableRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) LoginTotpEnable(ctx context.Context, body LoginTotpEnableJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewLoginTotpEnableRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) LoginTotpSetupWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewLoginTotpSetupRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) LoginTotpSetup(ctx context.Context, body LoginTotpSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewLoginTotpSetupRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ConsumeLoginLink(ctx context.Context, token string, params *ConsumeLoginLinkParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewConsumeLoginLinkRequest(c.Server, token, params)
 	if err != nil {
@@ -26930,6 +27010,18 @@ func (c *Client) EnableTotpWithBody(ctx context.Context, contentType string, bod
 
 func (c *Client) EnableTotp(ctx context.Context, body EnableTotpJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEnableTotpRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListTotpEnabledUsers(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListTotpEnabledUsersRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -40496,6 +40588,86 @@ func NewLoginRequestWithBody(server string, contentType string, body io.Reader) 
 	return req, nil
 }
 
+// NewLoginTotpEnableRequest calls the generic LoginTotpEnable builder with application/json body
+func NewLoginTotpEnableRequest(server string, body LoginTotpEnableJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewLoginTotpEnableRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewLoginTotpEnableRequestWithBody generates requests for LoginTotpEnable with any type of body
+func NewLoginTotpEnableRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/auth/login/totp/enable")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewLoginTotpSetupRequest calls the generic LoginTotpSetup builder with application/json body
+func NewLoginTotpSetupRequest(server string, body LoginTotpSetupJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewLoginTotpSetupRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewLoginTotpSetupRequestWithBody generates requests for LoginTotpSetup with any type of body
+func NewLoginTotpSetupRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/auth/login/totp/setup")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewConsumeLoginLinkRequest generates requests for ConsumeLoginLink
 func NewConsumeLoginLinkRequest(server string, token string, params *ConsumeLoginLinkParams) (*http.Request, error) {
 	var err error
@@ -47903,6 +48075,33 @@ func NewEnableTotpRequestWithBody(server string, contentType string, body io.Rea
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListTotpEnabledUsersRequest generates requests for ListTotpEnabledUsers
+func NewListTotpEnabledUsersRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/users/totp/enabled")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -98335,6 +98534,16 @@ type ClientWithResponsesInterface interface {
 
 	LoginWithResponse(ctx context.Context, body LoginJSONRequestBody, reqEditors ...RequestEditorFn) (*LoginResponse, error)
 
+	// LoginTotpEnableWithBodyWithResponse request with any body
+	LoginTotpEnableWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*LoginTotpEnableResponse, error)
+
+	LoginTotpEnableWithResponse(ctx context.Context, body LoginTotpEnableJSONRequestBody, reqEditors ...RequestEditorFn) (*LoginTotpEnableResponse, error)
+
+	// LoginTotpSetupWithBodyWithResponse request with any body
+	LoginTotpSetupWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*LoginTotpSetupResponse, error)
+
+	LoginTotpSetupWithResponse(ctx context.Context, body LoginTotpSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*LoginTotpSetupResponse, error)
+
 	// ConsumeLoginLinkWithResponse request
 	ConsumeLoginLinkWithResponse(ctx context.Context, token string, params *ConsumeLoginLinkParams, reqEditors ...RequestEditorFn) (*ConsumeLoginLinkResponse, error)
 
@@ -99015,6 +99224,9 @@ type ClientWithResponsesInterface interface {
 	EnableTotpWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EnableTotpResponse, error)
 
 	EnableTotpWithResponse(ctx context.Context, body EnableTotpJSONRequestBody, reqEditors ...RequestEditorFn) (*EnableTotpResponse, error)
+
+	// ListTotpEnabledUsersWithResponse request
+	ListTotpEnabledUsersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListTotpEnabledUsersResponse, error)
 
 	// RegenerateTotpRecoveryCodesWithBodyWithResponse request with any body
 	RegenerateTotpRecoveryCodesWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RegenerateTotpRecoveryCodesResponse, error)
@@ -102338,6 +102550,55 @@ func (r LoginResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r LoginResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type LoginTotpEnableResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		RecoveryCodes []string `json:"recovery_codes"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r LoginTotpEnableResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r LoginTotpEnableResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type LoginTotpSetupResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		OtpauthUrl string `json:"otpauth_url"`
+		Secret     string `json:"secret"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r LoginTotpSetupResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r LoginTotpSetupResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -106623,6 +106884,9 @@ type GetTotpStatusResponse struct {
 	HTTPResponse *http.Response
 	JSON200      *struct {
 		Enabled bool `json:"enabled"`
+
+		// Required whether the instance requires two-factor authentication for password logins
+		Required bool `json:"required"`
 	}
 }
 
@@ -106682,6 +106946,32 @@ func (r EnableTotpResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r EnableTotpResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListTotpEnabledUsersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// Required whether the instance requires two-factor authentication for password logins
+		Required bool     `json:"required"`
+		Users    []string `json:"users"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r ListTotpEnabledUsersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListTotpEnabledUsersResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -126131,6 +126421,40 @@ func (c *ClientWithResponses) LoginWithResponse(ctx context.Context, body LoginJ
 	return ParseLoginResponse(rsp)
 }
 
+// LoginTotpEnableWithBodyWithResponse request with arbitrary body returning *LoginTotpEnableResponse
+func (c *ClientWithResponses) LoginTotpEnableWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*LoginTotpEnableResponse, error) {
+	rsp, err := c.LoginTotpEnableWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseLoginTotpEnableResponse(rsp)
+}
+
+func (c *ClientWithResponses) LoginTotpEnableWithResponse(ctx context.Context, body LoginTotpEnableJSONRequestBody, reqEditors ...RequestEditorFn) (*LoginTotpEnableResponse, error) {
+	rsp, err := c.LoginTotpEnable(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseLoginTotpEnableResponse(rsp)
+}
+
+// LoginTotpSetupWithBodyWithResponse request with arbitrary body returning *LoginTotpSetupResponse
+func (c *ClientWithResponses) LoginTotpSetupWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*LoginTotpSetupResponse, error) {
+	rsp, err := c.LoginTotpSetupWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseLoginTotpSetupResponse(rsp)
+}
+
+func (c *ClientWithResponses) LoginTotpSetupWithResponse(ctx context.Context, body LoginTotpSetupJSONRequestBody, reqEditors ...RequestEditorFn) (*LoginTotpSetupResponse, error) {
+	rsp, err := c.LoginTotpSetup(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseLoginTotpSetupResponse(rsp)
+}
+
 // ConsumeLoginLinkWithResponse request returning *ConsumeLoginLinkResponse
 func (c *ClientWithResponses) ConsumeLoginLinkWithResponse(ctx context.Context, token string, params *ConsumeLoginLinkParams, reqEditors ...RequestEditorFn) (*ConsumeLoginLinkResponse, error) {
 	rsp, err := c.ConsumeLoginLink(ctx, token, params, reqEditors...)
@@ -128304,6 +128628,15 @@ func (c *ClientWithResponses) EnableTotpWithResponse(ctx context.Context, body E
 		return nil, err
 	}
 	return ParseEnableTotpResponse(rsp)
+}
+
+// ListTotpEnabledUsersWithResponse request returning *ListTotpEnabledUsersResponse
+func (c *ClientWithResponses) ListTotpEnabledUsersWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListTotpEnabledUsersResponse, error) {
+	rsp, err := c.ListTotpEnabledUsers(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListTotpEnabledUsersResponse(rsp)
 }
 
 // RegenerateTotpRecoveryCodesWithBodyWithResponse request with arbitrary body returning *RegenerateTotpRecoveryCodesResponse
@@ -138175,6 +138508,63 @@ func ParseLoginResponse(rsp *http.Response) (*LoginResponse, error) {
 	return response, nil
 }
 
+// ParseLoginTotpEnableResponse parses an HTTP response from a LoginTotpEnableWithResponse call
+func ParseLoginTotpEnableResponse(rsp *http.Response) (*LoginTotpEnableResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &LoginTotpEnableResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			RecoveryCodes []string `json:"recovery_codes"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseLoginTotpSetupResponse parses an HTTP response from a LoginTotpSetupWithResponse call
+func ParseLoginTotpSetupResponse(rsp *http.Response) (*LoginTotpSetupResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &LoginTotpSetupResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			OtpauthUrl string `json:"otpauth_url"`
+			Secret     string `json:"secret"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseConsumeLoginLinkResponse parses an HTTP response from a ConsumeLoginLinkWithResponse call
 func ParseConsumeLoginLinkResponse(rsp *http.Response) (*ConsumeLoginLinkResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -142533,6 +142923,9 @@ func ParseGetTotpStatusResponse(rsp *http.Response) (*GetTotpStatusResponse, err
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
 			Enabled bool `json:"enabled"`
+
+			// Required whether the instance requires two-factor authentication for password logins
+			Required bool `json:"required"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -142578,6 +142971,36 @@ func ParseEnableTotpResponse(rsp *http.Response) (*EnableTotpResponse, error) {
 		var dest struct {
 			// RecoveryCodes single-use codes accepted in place of an authenticator code, shown only once
 			RecoveryCodes []string `json:"recovery_codes"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListTotpEnabledUsersResponse parses an HTTP response from a ListTotpEnabledUsersWithResponse call
+func ParseListTotpEnabledUsersResponse(rsp *http.Response) (*ListTotpEnabledUsersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListTotpEnabledUsersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Required whether the instance requires two-factor authentication for password logins
+			Required bool     `json:"required"`
+			Users    []string `json:"users"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
