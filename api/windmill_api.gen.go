@@ -4230,7 +4230,7 @@ type EmbedTokenResponse struct {
 	// RawApp Raw apps render single-iframe and skip the opaque-viewer indirection and the embed token entirely. A sandboxed one may still carry a token here: the viewer-scoped frontend SDK token, which is a different credential from the low-code embed token.
 	RawApp bool `json:"raw_app"`
 
-	// Sandbox Publisher opted this app into sandbox isolation. When false the viewer runs the app same-origin with its full session.
+	// Sandbox Whether the viewer must render the app isolated, because the publisher opted in or because the viewer is not a member of the app's workspace. When false the viewer runs the app same-origin with its full session.
 	Sandbox bool `json:"sandbox"`
 
 	// SdkScopes Sandboxed raw apps: scopes the app policy declares for the frontend SDK token. Null when the app is unsandboxed, however the policy reads. The viewer renders these in the permission prompt; token stays absent until the endpoint is re-called with sdk_consent=true.
@@ -7235,7 +7235,7 @@ type Policy struct {
 	OnBehalfOfEmail *string                   `json:"on_behalf_of_email,omitempty"`
 	S3Inputs        *[]map[string]interface{} `json:"s3_inputs,omitempty"`
 
-	// Sandbox Publisher opt-in to app sandbox isolation (alpha). When true the app is isolated from each viewer's Windmill session. When false/absent the app runs same-origin with the viewer's full session (the default, pre-isolation behavior).
+	// Sandbox Publisher opt-in to app sandbox isolation (alpha). When true the app is isolated from each viewer's Windmill session. When false/absent the app runs same-origin with the session of viewers who are members of the app's workspace; anonymous viewers and everyone else always get the isolated render.
 	Sandbox        *bool                              `json:"sandbox,omitempty"`
 	Triggerables   *map[string]map[string]interface{} `json:"triggerables,omitempty"`
 	TriggerablesV2 *map[string]map[string]interface{} `json:"triggerables_v2,omitempty"`
@@ -20297,6 +20297,9 @@ type ClientInterface interface {
 	// GetDbClock request
 	GetDbClock(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetMcpOAuthServerClient request
+	GetMcpOAuthServerClient(ctx context.Context, clientId string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// McpOAuthCallback request
 	McpOAuthCallback(ctx context.Context, params *McpOAuthCallbackParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -24778,6 +24781,18 @@ func (c *Client) CountJobsByTag(ctx context.Context, params *CountJobsByTagParam
 
 func (c *Client) GetDbClock(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetDbClockRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetMcpOAuthServerClient(ctx context.Context, clientId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMcpOAuthServerClientRequest(c.Server, clientId)
 	if err != nil {
 		return nil, err
 	}
@@ -42649,6 +42664,40 @@ func NewGetDbClockRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := fmt.Sprintf("/jobs/db_clock")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetMcpOAuthServerClientRequest generates requests for GetMcpOAuthServerClient
+func NewGetMcpOAuthServerClientRequest(server string, clientId string) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "client_id", runtime.ParamLocationPath, clientId)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/mcp/gateway/oauth/server/client/%s", pathParam0)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -84526,7 +84575,7 @@ func NewGetMcpToolsRequest(server string, workspace WorkspaceId, path Path) (*ht
 		return nil, err
 	}
 
-	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -98722,6 +98771,9 @@ type ClientWithResponsesInterface interface {
 	// GetDbClockWithResponse request
 	GetDbClockWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetDbClockResponse, error)
 
+	// GetMcpOAuthServerClientWithResponse request
+	GetMcpOAuthServerClientWithResponse(ctx context.Context, clientId string, reqEditors ...RequestEditorFn) (*GetMcpOAuthServerClientResponse, error)
+
 	// McpOAuthCallbackWithResponse request
 	McpOAuthCallbackWithResponse(ctx context.Context, params *McpOAuthCallbackParams, reqEditors ...RequestEditorFn) (*McpOAuthCallbackResponse, error)
 
@@ -103891,6 +103943,35 @@ func (r GetDbClockResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetDbClockResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetMcpOAuthServerClientResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		ClientId string `json:"client_id"`
+
+		// ClientName The name the client chose when it registered, unverified.
+		ClientName   string    `json:"client_name"`
+		CreatedAt    time.Time `json:"created_at"`
+		RedirectUris []string  `json:"redirect_uris"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMcpOAuthServerClientResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMcpOAuthServerClientResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -127011,6 +127092,15 @@ func (c *ClientWithResponses) GetDbClockWithResponse(ctx context.Context, reqEdi
 	return ParseGetDbClockResponse(rsp)
 }
 
+// GetMcpOAuthServerClientWithResponse request returning *GetMcpOAuthServerClientResponse
+func (c *ClientWithResponses) GetMcpOAuthServerClientWithResponse(ctx context.Context, clientId string, reqEditors ...RequestEditorFn) (*GetMcpOAuthServerClientResponse, error) {
+	rsp, err := c.GetMcpOAuthServerClient(ctx, clientId, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMcpOAuthServerClientResponse(rsp)
+}
+
 // McpOAuthCallbackWithResponse request returning *McpOAuthCallbackResponse
 func (c *ClientWithResponses) McpOAuthCallbackWithResponse(ctx context.Context, params *McpOAuthCallbackParams, reqEditors ...RequestEditorFn) (*McpOAuthCallbackResponse, error) {
 	rsp, err := c.McpOAuthCallback(ctx, params, reqEditors...)
@@ -139910,6 +140000,39 @@ func ParseGetDbClockResponse(rsp *http.Response) (*GetDbClockResponse, error) {
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest int
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMcpOAuthServerClientResponse parses an HTTP response from a GetMcpOAuthServerClientWithResponse call
+func ParseGetMcpOAuthServerClientResponse(rsp *http.Response) (*GetMcpOAuthServerClientResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMcpOAuthServerClientResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			ClientId string `json:"client_id"`
+
+			// ClientName The name the client chose when it registered, unverified.
+			ClientName   string    `json:"client_name"`
+			CreatedAt    time.Time `json:"created_at"`
+			RedirectUris []string  `json:"redirect_uris"`
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
