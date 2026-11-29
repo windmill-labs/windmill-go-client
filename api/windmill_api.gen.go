@@ -2486,14 +2486,20 @@ type AssetUsageKind string
 type AuditLog struct {
 	ActionKind AuditLogActionKind `json:"action_kind"`
 
-	// ClientIp Address of the client that made the request. Forwarding headers are believed only from the proxies listed in the TRUSTED_PROXIES environment variable (loopback by default, plus the private ranges on Windmill Cloud), so behind a reverse proxy this is the proxy's address until it is listed. Absent on entries no request stands behind.
-	ClientIp   *string                 `json:"client_ip,omitempty"`
-	Id         int                     `json:"id"`
-	Operation  AuditLogOperation       `json:"operation"`
-	Parameters *map[string]interface{} `json:"parameters,omitempty"`
-	Resource   *string                 `json:"resource,omitempty"`
-	Span       *string                 `json:"span,omitempty"`
-	Timestamp  time.Time               `json:"timestamp"`
+	// ClientIp Address of the client that made the request. Forwarding headers are believed only from the proxies listed in the TRUSTED_PROXIES environment variable, or, when it is unset, from loopback and the private ranges, where a reverse proxy usually sits. Any host that reaches the server directly from a private address can then name any address here; peer_ip and forwarded_for tell such an entry apart. Absent on entries no request stands behind.
+	ClientIp *string `json:"client_ip,omitempty"`
+
+	// ForwardedFor The forwarding header as the request carried it (CLIENT_IP_HEADER when set, else X-Forwarded-For), whether or not its sender was trusted.
+	ForwardedFor *string                 `json:"forwarded_for,omitempty"`
+	Id           int                     `json:"id"`
+	Operation    AuditLogOperation       `json:"operation"`
+	Parameters   *map[string]interface{} `json:"parameters,omitempty"`
+
+	// PeerIp Address the connection itself came from, when it is not client_ip (the proxy that forwarded the request).
+	PeerIp    *string   `json:"peer_ip,omitempty"`
+	Resource  *string   `json:"resource,omitempty"`
+	Span      *string   `json:"span,omitempty"`
+	Timestamp time.Time `json:"timestamp"`
 
 	// UserAgent User-Agent header of the request.
 	UserAgent   *string `json:"user_agent,omitempty"`
@@ -2743,6 +2749,40 @@ type CiTestResult struct {
 	StartedAt      *time.Time          `json:"started_at"`
 	Status         *string             `json:"status"`
 	TestScriptPath string              `json:"test_script_path"`
+}
+
+// ClientIpDiagnostics defines model for ClientIpDiagnostics.
+type ClientIpDiagnostics struct {
+	// Attributed absent when it is the enforced view, which it differs from only by Cloudflare
+	Attributed *ClientIpTrustView `json:"attributed"`
+
+	// ClientIp as audit entries and the login rate limit record it
+	ClientIp       *string           `json:"client_ip"`
+	ClientIpHeader *string           `json:"client_ip_header"`
+	Enforced       ClientIpTrustView `json:"enforced"`
+
+	// EnforcedClientIp as token IP allowlists see it
+	EnforcedClientIp *string `json:"enforced_client_ip"`
+	Forwarders       []struct {
+		// AttributedOnly a Cloudflare edge, believed by audit entries and the login rate limit, never by token IP allowlists
+		AttributedOnly bool      `json:"attributed_only"`
+		LastSeen       time.Time `json:"last_seen"`
+		Peer           string    `json:"peer"`
+		Requests       int       `json:"requests"`
+	} `json:"forwarders"`
+	ForwardingHeader  *string `json:"forwarding_header"`
+	Peer              *string `json:"peer"`
+	TrustedProxiesSet bool    `json:"trusted_proxies_set"`
+}
+
+// ClientIpTrustView defines model for ClientIpTrustView.
+type ClientIpTrustView struct {
+	Cloudflare bool `json:"cloudflare"`
+	Hosts      []struct {
+		Addresses []string `json:"addresses"`
+		Name      string   `json:"name"`
+	} `json:"hosts"`
+	Networks []string `json:"networks"`
 }
 
 // CompareSummary defines model for CompareSummary.
@@ -20442,6 +20482,9 @@ type ClientInterface interface {
 	// GetAuditLogsS3Status request
 	GetAuditLogsS3Status(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetClientIpDiagnostics request
+	GetClientIpDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetCriticalAlerts request
 	GetCriticalAlerts(ctx context.Context, params *GetCriticalAlertsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -25293,6 +25336,18 @@ func (c *Client) GetAuditLogsS3BackfillStatus(ctx context.Context, reqEditors ..
 
 func (c *Client) GetAuditLogsS3Status(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetAuditLogsS3StatusRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetClientIpDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetClientIpDiagnosticsRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -43902,6 +43957,33 @@ func NewGetAuditLogsS3StatusRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := fmt.Sprintf("/settings/audit_logs_s3_status")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetClientIpDiagnosticsRequest generates requests for GetClientIpDiagnostics
+func NewGetClientIpDiagnosticsRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/settings/client_ip_diagnostics")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -98985,6 +99067,9 @@ type ClientWithResponsesInterface interface {
 	// GetAuditLogsS3StatusWithResponse request
 	GetAuditLogsS3StatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAuditLogsS3StatusResponse, error)
 
+	// GetClientIpDiagnosticsWithResponse request
+	GetClientIpDiagnosticsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetClientIpDiagnosticsResponse, error)
+
 	// GetCriticalAlertsWithResponse request
 	GetCriticalAlertsWithResponse(ctx context.Context, params *GetCriticalAlertsParams, reqEditors ...RequestEditorFn) (*GetCriticalAlertsResponse, error)
 
@@ -104769,6 +104854,28 @@ func (r GetAuditLogsS3StatusResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetAuditLogsS3StatusResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetClientIpDiagnosticsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *ClientIpDiagnostics
+}
+
+// Status returns HTTPResponse.Status
+func (r GetClientIpDiagnosticsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetClientIpDiagnosticsResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -127567,6 +127674,15 @@ func (c *ClientWithResponses) GetAuditLogsS3StatusWithResponse(ctx context.Conte
 	return ParseGetAuditLogsS3StatusResponse(rsp)
 }
 
+// GetClientIpDiagnosticsWithResponse request returning *GetClientIpDiagnosticsResponse
+func (c *ClientWithResponses) GetClientIpDiagnosticsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetClientIpDiagnosticsResponse, error) {
+	rsp, err := c.GetClientIpDiagnostics(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetClientIpDiagnosticsResponse(rsp)
+}
+
 // GetCriticalAlertsWithResponse request returning *GetCriticalAlertsResponse
 func (c *ClientWithResponses) GetCriticalAlertsWithResponse(ctx context.Context, params *GetCriticalAlertsParams, reqEditors ...RequestEditorFn) (*GetCriticalAlertsResponse, error) {
 	rsp, err := c.GetCriticalAlerts(ctx, params, reqEditors...)
@@ -140856,6 +140972,32 @@ func ParseGetAuditLogsS3StatusResponse(rsp *http.Response) (*GetAuditLogsS3Statu
 			Owner               *string    `json:"owner"`
 			UpdatedAt           time.Time  `json:"updated_at"`
 		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetClientIpDiagnosticsResponse parses an HTTP response from a GetClientIpDiagnosticsWithResponse call
+func ParseGetClientIpDiagnosticsResponse(rsp *http.Response) (*GetClientIpDiagnosticsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetClientIpDiagnosticsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ClientIpDiagnostics
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
