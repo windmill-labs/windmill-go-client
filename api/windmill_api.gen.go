@@ -8476,6 +8476,35 @@ type TimeseriesMetric struct {
 	Values   []MetricDataPoint `json:"values"`
 }
 
+// TokenAdminReliance defines model for TokenAdminReliance.
+type TokenAdminReliance struct {
+	// AdminOnly admin-only actions the scopes allow
+	AdminOnly []string `json:"admin_only"`
+
+	// Assets resources the runnables named by the scopes reference
+	Assets []struct {
+		Kind         string `json:"kind"`
+		Path         string `json:"path"`
+		RunnableKind string `json:"runnable_kind"`
+		RunnablePath string `json:"runnable_path"`
+	} `json:"assets"`
+
+	// Folders folders within the scopes the caller cannot read, or write to when `folders_write` (first 50)
+	Folders      []string `json:"folders"`
+	FoldersTotal int      `json:"folders_total"`
+
+	// FoldersWrite the folders are ones the caller cannot write to (the token can change items),
+	// rather than ones they cannot read
+	FoldersWrite bool `json:"folders_write"`
+
+	// OtherUsersItems items under other users' paths not shared with the caller
+	OtherUsersItems int `json:"other_users_items"`
+
+	// Username the caller's username in the workspace
+	Username    string `json:"username"`
+	WorkspaceId string `json:"workspace_id"`
+}
+
 // TokenForReview defines model for TokenForReview.
 type TokenForReview struct {
 	CreatedAt   time.Time   `json:"created_at"`
@@ -10836,6 +10865,13 @@ type SendMessageToConversationJSONBody struct {
 
 	// Text The message text to be sent in the Teams card
 	Text string `json:"text"`
+}
+
+// GetTokenAdminRelianceJSONBody defines parameters for GetTokenAdminReliance.
+type GetTokenAdminRelianceJSONBody struct {
+	ReadOnly     *bool     `json:"read_only,omitempty"`
+	Scopes       *[]string `json:"scopes,omitempty"`
+	WorkspaceIds *[]string `json:"workspace_ids,omitempty"`
 }
 
 // IntrospectTokenParams defines parameters for IntrospectToken.
@@ -16404,6 +16440,9 @@ type TestSmtpJSONRequestBody TestSmtpJSONBody
 // SendMessageToConversationJSONRequestBody defines body for SendMessageToConversation for application/json ContentType.
 type SendMessageToConversationJSONRequestBody SendMessageToConversationJSONBody
 
+// GetTokenAdminRelianceJSONRequestBody defines body for GetTokenAdminReliance for application/json ContentType.
+type GetTokenAdminRelianceJSONRequestBody GetTokenAdminRelianceJSONBody
+
 // AcceptInviteJSONRequestBody defines body for AcceptInvite for application/json ContentType.
 type AcceptInviteJSONRequestBody AcceptInviteJSONBody
 
@@ -20622,6 +20661,11 @@ type ClientInterface interface {
 	SendMessageToConversationWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	SendMessageToConversation(ctx context.Context, body SendMessageToConversationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetTokenAdminRelianceWithBody request with any body
+	GetTokenAdminRelianceWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	GetTokenAdminReliance(ctx context.Context, body GetTokenAdminRelianceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// IntrospectToken request
 	IntrospectToken(ctx context.Context, params *IntrospectTokenParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -26221,6 +26265,30 @@ func (c *Client) SendMessageToConversationWithBody(ctx context.Context, contentT
 
 func (c *Client) SendMessageToConversation(ctx context.Context, body SendMessageToConversationJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSendMessageToConversationRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetTokenAdminRelianceWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetTokenAdminRelianceRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetTokenAdminReliance(ctx context.Context, body GetTokenAdminRelianceJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetTokenAdminRelianceRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -46134,6 +46202,46 @@ func NewSendMessageToConversationRequestWithBody(server string, contentType stri
 	}
 
 	operationPath := fmt.Sprintf("/teams/activities")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetTokenAdminRelianceRequest calls the generic GetTokenAdminReliance builder with application/json body
+func NewGetTokenAdminRelianceRequest(server string, body GetTokenAdminRelianceJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetTokenAdminRelianceRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewGetTokenAdminRelianceRequestWithBody generates requests for GetTokenAdminReliance with any type of body
+func NewGetTokenAdminRelianceRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/tokens/admin_reliance")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -99097,6 +99205,11 @@ type ClientWithResponsesInterface interface {
 
 	SendMessageToConversationWithResponse(ctx context.Context, body SendMessageToConversationJSONRequestBody, reqEditors ...RequestEditorFn) (*SendMessageToConversationResponse, error)
 
+	// GetTokenAdminRelianceWithBodyWithResponse request with any body
+	GetTokenAdminRelianceWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetTokenAdminRelianceResponse, error)
+
+	GetTokenAdminRelianceWithResponse(ctx context.Context, body GetTokenAdminRelianceJSONRequestBody, reqEditors ...RequestEditorFn) (*GetTokenAdminRelianceResponse, error)
+
 	// IntrospectTokenWithResponse request
 	IntrospectTokenWithResponse(ctx context.Context, params *IntrospectTokenParams, reqEditors ...RequestEditorFn) (*IntrospectTokenResponse, error)
 
@@ -106012,6 +106125,28 @@ func (r SendMessageToConversationResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r SendMessageToConversationResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetTokenAdminRelianceResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]TokenAdminReliance
+}
+
+// Status returns HTTPResponse.Status
+func (r GetTokenAdminRelianceResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetTokenAdminRelianceResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -128138,6 +128273,23 @@ func (c *ClientWithResponses) SendMessageToConversationWithResponse(ctx context.
 	return ParseSendMessageToConversationResponse(rsp)
 }
 
+// GetTokenAdminRelianceWithBodyWithResponse request with arbitrary body returning *GetTokenAdminRelianceResponse
+func (c *ClientWithResponses) GetTokenAdminRelianceWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetTokenAdminRelianceResponse, error) {
+	rsp, err := c.GetTokenAdminRelianceWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetTokenAdminRelianceResponse(rsp)
+}
+
+func (c *ClientWithResponses) GetTokenAdminRelianceWithResponse(ctx context.Context, body GetTokenAdminRelianceJSONRequestBody, reqEditors ...RequestEditorFn) (*GetTokenAdminRelianceResponse, error) {
+	rsp, err := c.GetTokenAdminReliance(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetTokenAdminRelianceResponse(rsp)
+}
+
 // IntrospectTokenWithResponse request returning *IntrospectTokenResponse
 func (c *ClientWithResponses) IntrospectTokenWithResponse(ctx context.Context, params *IntrospectTokenParams, reqEditors ...RequestEditorFn) (*IntrospectTokenResponse, error) {
 	rsp, err := c.IntrospectToken(ctx, params, reqEditors...)
@@ -142117,6 +142269,32 @@ func ParseSendMessageToConversationResponse(rsp *http.Response) (*SendMessageToC
 	response := &SendMessageToConversationResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetTokenAdminRelianceResponse parses an HTTP response from a GetTokenAdminRelianceWithResponse call
+func ParseGetTokenAdminRelianceResponse(rsp *http.Response) (*GetTokenAdminRelianceResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetTokenAdminRelianceResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []TokenAdminReliance
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
 	}
 
 	return response, nil
