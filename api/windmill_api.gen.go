@@ -2757,9 +2757,25 @@ type ClientIpDiagnostics struct {
 	Attributed *ClientIpTrustView `json:"attributed"`
 
 	// ClientIp as audit entries and the login rate limit record it
-	ClientIp       *string           `json:"client_ip"`
-	ClientIpHeader *string           `json:"client_ip_header"`
-	Enforced       ClientIpTrustView `json:"enforced"`
+	ClientIp       *string `json:"client_ip"`
+	ClientIpHeader *string `json:"client_ip_header"`
+
+	// Configuration what the trust is built from; a value whose environment variable is set cannot be changed from the settings
+	Configuration struct {
+		ClientIpHeader struct {
+			FromEnv bool    `json:"from_env"`
+			Value   *string `json:"value"`
+		} `json:"client_ip_header"`
+		TrustCloudflare struct {
+			FromEnv bool `json:"from_env"`
+			Value   bool `json:"value"`
+		} `json:"trust_cloudflare"`
+		TrustedProxies struct {
+			FromEnv bool    `json:"from_env"`
+			Value   *string `json:"value"`
+		} `json:"trusted_proxies"`
+	} `json:"configuration"`
+	Enforced ClientIpTrustView `json:"enforced"`
 
 	// EnforcedClientIp as token IP allowlists see it
 	EnforcedClientIp *string `json:"enforced_client_ip"`
@@ -2770,9 +2786,12 @@ type ClientIpDiagnostics struct {
 		Peer           string    `json:"peer"`
 		Requests       int       `json:"requests"`
 	} `json:"forwarders"`
-	ForwardingHeader  *string `json:"forwarding_header"`
-	Peer              *string `json:"peer"`
-	TrustedProxiesSet bool    `json:"trusted_proxies_set"`
+	ForwardingHeader *string `json:"forwarding_header"`
+	Peer             *string `json:"peer"`
+
+	// PrivateRangesTrusted a whole private range is trusted, so any host on the private network can name its own client address
+	PrivateRangesTrusted bool `json:"private_ranges_trusted"`
+	TrustedProxiesSet    bool `json:"trusted_proxies_set"`
 }
 
 // ClientIpTrustView defines model for ClientIpTrustView.
@@ -20485,6 +20504,9 @@ type ClientInterface interface {
 	// GetClientIpDiagnostics request
 	GetClientIpDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetClientIpTrust request
+	GetClientIpTrust(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetCriticalAlerts request
 	GetCriticalAlerts(ctx context.Context, params *GetCriticalAlertsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -25348,6 +25370,18 @@ func (c *Client) GetAuditLogsS3Status(ctx context.Context, reqEditors ...Request
 
 func (c *Client) GetClientIpDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetClientIpDiagnosticsRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetClientIpTrust(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetClientIpTrustRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -43984,6 +44018,33 @@ func NewGetClientIpDiagnosticsRequest(server string) (*http.Request, error) {
 	}
 
 	operationPath := fmt.Sprintf("/settings/client_ip_diagnostics")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetClientIpTrustRequest generates requests for GetClientIpTrust
+func NewGetClientIpTrustRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/settings/client_ip_trust")
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -99070,6 +99131,9 @@ type ClientWithResponsesInterface interface {
 	// GetClientIpDiagnosticsWithResponse request
 	GetClientIpDiagnosticsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetClientIpDiagnosticsResponse, error)
 
+	// GetClientIpTrustWithResponse request
+	GetClientIpTrustWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetClientIpTrustResponse, error)
+
 	// GetCriticalAlertsWithResponse request
 	GetCriticalAlertsWithResponse(ctx context.Context, params *GetCriticalAlertsParams, reqEditors ...RequestEditorFn) (*GetCriticalAlertsResponse, error)
 
@@ -104876,6 +104940,30 @@ func (r GetClientIpDiagnosticsResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetClientIpDiagnosticsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetClientIpTrustResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		PrivateRangesTrusted bool `json:"private_ranges_trusted"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetClientIpTrustResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetClientIpTrustResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -127683,6 +127771,15 @@ func (c *ClientWithResponses) GetClientIpDiagnosticsWithResponse(ctx context.Con
 	return ParseGetClientIpDiagnosticsResponse(rsp)
 }
 
+// GetClientIpTrustWithResponse request returning *GetClientIpTrustResponse
+func (c *ClientWithResponses) GetClientIpTrustWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetClientIpTrustResponse, error) {
+	rsp, err := c.GetClientIpTrust(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetClientIpTrustResponse(rsp)
+}
+
 // GetCriticalAlertsWithResponse request returning *GetCriticalAlertsResponse
 func (c *ClientWithResponses) GetCriticalAlertsWithResponse(ctx context.Context, params *GetCriticalAlertsParams, reqEditors ...RequestEditorFn) (*GetCriticalAlertsResponse, error) {
 	rsp, err := c.GetCriticalAlerts(ctx, params, reqEditors...)
@@ -140998,6 +141095,34 @@ func ParseGetClientIpDiagnosticsResponse(rsp *http.Response) (*GetClientIpDiagno
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest ClientIpDiagnostics
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetClientIpTrustResponse parses an HTTP response from a GetClientIpTrustWithResponse call
+func ParseGetClientIpTrustResponse(rsp *http.Response) (*GetClientIpTrustResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetClientIpTrustResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			PrivateRangesTrusted bool `json:"private_ranges_trusted"`
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
