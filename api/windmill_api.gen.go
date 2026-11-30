@@ -11718,6 +11718,12 @@ type AppLoadCsvPreviewParams struct {
 	Storage      *string  `form:"storage,omitempty" json:"storage,omitempty"`
 	CsvSeparator *string  `form:"csv_separator,omitempty" json:"csv_separator,omitempty"`
 
+	// CsvHasHeader Whether the first CSV line names the columns. Defaults to true.
+	CsvHasHeader *TablePreviewCsvHasHeader `form:"csv_has_header,omitempty" json:"csv_has_header,omitempty"`
+
+	// Filters JSON object, column name to filter. A number column takes an optional comparison operator and a number (`>=10`), a boolean column `true` or `false` (a boolean or that string), and any other column a case-insensitive substring, or `=value` for an exact match. Any other value on a boolean column, or an unknown column, is a 400. A `search_term` without a `search_col` matches any column, case-insensitively.
+	Filters *TablePreviewFilters `form:"filters,omitempty" json:"filters,omitempty"`
+
 	// Sig HMAC signature of a presigned S3 object (bypasses the app provenance gate)
 	Sig *S3Sig `form:"sig,omitempty" json:"sig,omitempty"`
 
@@ -11766,6 +11772,9 @@ type AppLoadParquetPreviewParams struct {
 	SearchTerm *string  `form:"search_term,omitempty" json:"search_term,omitempty"`
 	Storage    *string  `form:"storage,omitempty" json:"storage,omitempty"`
 
+	// Filters JSON object, column name to filter. A number column takes an optional comparison operator and a number (`>=10`), a boolean column `true` or `false` (a boolean or that string), and any other column a case-insensitive substring, or `=value` for an exact match. Any other value on a boolean column, or an unknown column, is a 400. A `search_term` without a `search_col` matches any column, case-insensitively.
+	Filters *TablePreviewFilters `form:"filters,omitempty" json:"filters,omitempty"`
+
 	// Sig HMAC signature of a presigned S3 object (bypasses the app provenance gate)
 	Sig *S3Sig `form:"sig,omitempty" json:"sig,omitempty"`
 
@@ -11775,10 +11784,17 @@ type AppLoadParquetPreviewParams struct {
 
 // AppLoadTableCountParams defines parameters for AppLoadTableCount.
 type AppLoadTableCountParams struct {
-	FileKey    string  `form:"file_key" json:"file_key"`
-	SearchCol  *string `form:"search_col,omitempty" json:"search_col,omitempty"`
-	SearchTerm *string `form:"search_term,omitempty" json:"search_term,omitempty"`
-	Storage    *string `form:"storage,omitempty" json:"storage,omitempty"`
+	FileKey      string  `form:"file_key" json:"file_key"`
+	SearchCol    *string `form:"search_col,omitempty" json:"search_col,omitempty"`
+	SearchTerm   *string `form:"search_term,omitempty" json:"search_term,omitempty"`
+	Storage      *string `form:"storage,omitempty" json:"storage,omitempty"`
+	CsvSeparator *string `form:"csv_separator,omitempty" json:"csv_separator,omitempty"`
+
+	// CsvHasHeader Whether the first CSV line names the columns. Defaults to true.
+	CsvHasHeader *TablePreviewCsvHasHeader `form:"csv_has_header,omitempty" json:"csv_has_header,omitempty"`
+
+	// Filters JSON object, column name to filter. A number column takes an optional comparison operator and a number (`>=10`), a boolean column `true` or `false` (a boolean or that string), and any other column a case-insensitive substring, or `=value` for an exact match. Any other value on a boolean column, or an unknown column, is a 400. A `search_term` without a `search_col` matches any column, case-insensitively.
+	Filters *TablePreviewFilters `form:"filters,omitempty" json:"filters,omitempty"`
 
 	// Sig HMAC signature of a presigned S3 object (bypasses the app provenance gate)
 	Sig *S3Sig `form:"sig,omitempty" json:"sig,omitempty"`
@@ -13073,7 +13089,7 @@ type LoadCsvPreviewParams struct {
 	// CsvHasHeader Whether the first CSV line names the columns. Defaults to true.
 	CsvHasHeader *TablePreviewCsvHasHeader `form:"csv_has_header,omitempty" json:"csv_has_header,omitempty"`
 
-	// Filters JSON object, column name to filter. A number column takes an optional comparison operator and a number (`>=10`), a boolean column a boolean, and any other column a case-insensitive substring, or `=value` for an exact match. A `search_term` without a `search_col` matches any column, case-insensitively.
+	// Filters JSON object, column name to filter. A number column takes an optional comparison operator and a number (`>=10`), a boolean column `true` or `false` (a boolean or that string), and any other column a case-insensitive substring, or `=value` for an exact match. Any other value on a boolean column, or an unknown column, is a 400. A `search_term` without a `search_col` matches any column, case-insensitively.
 	Filters *TablePreviewFilters `form:"filters,omitempty" json:"filters,omitempty"`
 }
 
@@ -13132,7 +13148,7 @@ type LoadParquetPreviewParams struct {
 	// S3ResourcePath Read the file from this object storage resource instead of the workspace storage.
 	S3ResourcePath *TablePreviewS3ResourcePath `form:"s3_resource_path,omitempty" json:"s3_resource_path,omitempty"`
 
-	// Filters JSON object, column name to filter. A number column takes an optional comparison operator and a number (`>=10`), a boolean column a boolean, and any other column a case-insensitive substring, or `=value` for an exact match. A `search_term` without a `search_col` matches any column, case-insensitively.
+	// Filters JSON object, column name to filter. A number column takes an optional comparison operator and a number (`>=10`), a boolean column `true` or `false` (a boolean or that string), and any other column a case-insensitive substring, or `=value` for an exact match. Any other value on a boolean column, or an unknown column, is a 400. A `search_term` without a `search_col` matches any column, case-insensitively.
 	Filters *TablePreviewFilters `form:"filters,omitempty" json:"filters,omitempty"`
 }
 
@@ -13149,7 +13165,7 @@ type LoadTableRowCountParams struct {
 	// CsvHasHeader Whether the first CSV line names the columns. Defaults to true.
 	CsvHasHeader *TablePreviewCsvHasHeader `form:"csv_has_header,omitempty" json:"csv_has_header,omitempty"`
 
-	// Filters JSON object, column name to filter. A number column takes an optional comparison operator and a number (`>=10`), a boolean column a boolean, and any other column a case-insensitive substring, or `=value` for an exact match. A `search_term` without a `search_col` matches any column, case-insensitively.
+	// Filters JSON object, column name to filter. A number column takes an optional comparison operator and a number (`>=10`), a boolean column `true` or `false` (a boolean or that string), and any other column a case-insensitive substring, or `=value` for an exact match. Any other value on a boolean column, or an unknown column, is a 400. A `search_term` without a `search_col` matches any column, case-insensitively.
 	Filters *TablePreviewFilters `form:"filters,omitempty" json:"filters,omitempty"`
 }
 
@@ -14545,6 +14561,12 @@ type GetCompletedJobResultMaybeParams struct {
 	// the child can never start, and the request fails with 409 instead of the wait hanging.
 	// Leave unset for a plain status read.
 	WaitForChild *bool `form:"wait_for_child,omitempty" json:"wait_for_child,omitempty"`
+}
+
+// GetCompletedJobResultShapeParams defines parameters for GetCompletedJobResultShape.
+type GetCompletedJobResultShapeParams struct {
+	// JsonPath dot-separated path into the result, as for getCompletedJobResult
+	JsonPath *string `form:"json_path,omitempty" json:"json_path,omitempty"`
 }
 
 // GetApprovalInfoParams defines parameters for GetApprovalInfo.
@@ -22333,6 +22355,9 @@ type ClientInterface interface {
 
 	// GetCompletedJobResultMaybe request
 	GetCompletedJobResultMaybe(ctx context.Context, workspace WorkspaceId, id JobId, params *GetCompletedJobResultMaybeParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetCompletedJobResultShape request
+	GetCompletedJobResultShape(ctx context.Context, workspace WorkspaceId, id JobId, params *GetCompletedJobResultShapeParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetCompletedJobTiming request
 	GetCompletedJobTiming(ctx context.Context, workspace WorkspaceId, id JobId, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -33470,6 +33495,18 @@ func (c *Client) GetCompletedJobResult(ctx context.Context, workspace WorkspaceI
 
 func (c *Client) GetCompletedJobResultMaybe(ctx context.Context, workspace WorkspaceId, id JobId, params *GetCompletedJobResultMaybeParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetCompletedJobResultMaybeRequest(c.Server, workspace, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetCompletedJobResultShape(ctx context.Context, workspace WorkspaceId, id JobId, params *GetCompletedJobResultShapeParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetCompletedJobResultShapeRequest(c.Server, workspace, id, params)
 	if err != nil {
 		return nil, err
 	}
@@ -53037,6 +53074,38 @@ func NewAppLoadCsvPreviewRequest(server string, workspace WorkspaceId, path Path
 
 		}
 
+		if params.CsvHasHeader != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "csv_has_header", runtime.ParamLocationQuery, *params.CsvHasHeader); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Filters != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "filters", runtime.ParamLocationQuery, *params.Filters); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
 		if params.Sig != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "sig", runtime.ParamLocationQuery, *params.Sig); err != nil {
@@ -53542,6 +53611,22 @@ func NewAppLoadParquetPreviewRequest(server string, workspace WorkspaceId, path 
 
 		}
 
+		if params.Filters != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "filters", runtime.ParamLocationQuery, *params.Filters); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
 		if params.Sig != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "sig", runtime.ParamLocationQuery, *params.Sig); err != nil {
@@ -53668,6 +53753,54 @@ func NewAppLoadTableCountRequest(server string, workspace WorkspaceId, path Path
 		if params.Storage != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "storage", runtime.ParamLocationQuery, *params.Storage); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.CsvSeparator != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "csv_separator", runtime.ParamLocationQuery, *params.CsvSeparator); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.CsvHasHeader != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "csv_has_header", runtime.ParamLocationQuery, *params.CsvHasHeader); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Filters != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "filters", runtime.ParamLocationQuery, *params.Filters); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -77048,6 +77181,69 @@ func NewGetCompletedJobResultMaybeRequest(server string, workspace WorkspaceId, 
 		if params.WaitForChild != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "wait_for_child", runtime.ParamLocationQuery, *params.WaitForChild); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetCompletedJobResultShapeRequest generates requests for GetCompletedJobResultShape
+func NewGetCompletedJobResultShapeRequest(server string, workspace WorkspaceId, id JobId, params *GetCompletedJobResultShapeParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/jobs_u/completed/get_result_shape/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.JsonPath != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "json_path", runtime.ParamLocationQuery, *params.JsonPath); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -100961,6 +101157,9 @@ type ClientWithResponsesInterface interface {
 	// GetCompletedJobResultMaybeWithResponse request
 	GetCompletedJobResultMaybeWithResponse(ctx context.Context, workspace WorkspaceId, id JobId, params *GetCompletedJobResultMaybeParams, reqEditors ...RequestEditorFn) (*GetCompletedJobResultMaybeResponse, error)
 
+	// GetCompletedJobResultShapeWithResponse request
+	GetCompletedJobResultShapeWithResponse(ctx context.Context, workspace WorkspaceId, id JobId, params *GetCompletedJobResultShapeParams, reqEditors ...RequestEditorFn) (*GetCompletedJobResultShapeResponse, error)
+
 	// GetCompletedJobTimingWithResponse request
 	GetCompletedJobTimingWithResponse(ctx context.Context, workspace WorkspaceId, id JobId, reqEditors ...RequestEditorFn) (*GetCompletedJobTimingResponse, error)
 
@@ -116506,6 +116705,46 @@ func (r GetCompletedJobResultMaybeResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetCompletedJobResultMaybeResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetCompletedJobResultShapeResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// ItemCount the number of elements, for a list
+		ItemCount *int `json:"item_count,omitempty"`
+
+		// Items the first 100 elements, for a list
+		Items *[]struct {
+			Keys   *[]string `json:"keys,omitempty"`
+			Length int       `json:"length"`
+		} `json:"items,omitempty"`
+
+		// Keys up to 20 of the keys, for an object
+		Keys *[]string `json:"keys,omitempty"`
+
+		// Length characters in the value's JSON text
+		Length int `json:"length"`
+
+		// Type the JSON type of the value (object, array, string, ...)
+		Type string `json:"type"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetCompletedJobResultShapeResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetCompletedJobResultShapeResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -133649,6 +133888,15 @@ func (c *ClientWithResponses) GetCompletedJobResultMaybeWithResponse(ctx context
 		return nil, err
 	}
 	return ParseGetCompletedJobResultMaybeResponse(rsp)
+}
+
+// GetCompletedJobResultShapeWithResponse request returning *GetCompletedJobResultShapeResponse
+func (c *ClientWithResponses) GetCompletedJobResultShapeWithResponse(ctx context.Context, workspace WorkspaceId, id JobId, params *GetCompletedJobResultShapeParams, reqEditors ...RequestEditorFn) (*GetCompletedJobResultShapeResponse, error) {
+	rsp, err := c.GetCompletedJobResultShape(ctx, workspace, id, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetCompletedJobResultShapeResponse(rsp)
 }
 
 // GetCompletedJobTimingWithResponse request returning *GetCompletedJobTimingResponse
@@ -152751,6 +152999,50 @@ func ParseGetCompletedJobResultMaybeResponse(rsp *http.Response) (*GetCompletedJ
 			Result    interface{} `json:"result"`
 			Started   *bool       `json:"started,omitempty"`
 			Success   *bool       `json:"success,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetCompletedJobResultShapeResponse parses an HTTP response from a GetCompletedJobResultShapeWithResponse call
+func ParseGetCompletedJobResultShapeResponse(rsp *http.Response) (*GetCompletedJobResultShapeResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetCompletedJobResultShapeResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// ItemCount the number of elements, for a list
+			ItemCount *int `json:"item_count,omitempty"`
+
+			// Items the first 100 elements, for a list
+			Items *[]struct {
+				Keys   *[]string `json:"keys,omitempty"`
+				Length int       `json:"length"`
+			} `json:"items,omitempty"`
+
+			// Keys up to 20 of the keys, for an object
+			Keys *[]string `json:"keys,omitempty"`
+
+			// Length characters in the value's JSON text
+			Length int `json:"length"`
+
+			// Type the JSON type of the value (object, array, string, ...)
+			Type string `json:"type"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
