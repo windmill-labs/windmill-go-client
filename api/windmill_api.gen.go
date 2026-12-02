@@ -3194,6 +3194,9 @@ type DataTableSettings struct {
 			Datatable   string `json:"datatable"`
 			WorkspaceId string `json:"workspace_id"`
 		} `json:"reference,omitempty"`
+
+		// SchemaOnlyTables Tables a fork's copy with data copies without their rows, as `[schema.]name` patterns where `*` matches any characters and an unqualified name matches in every schema.
+		SchemaOnlyTables *[]string `json:"schema_only_tables,omitempty"`
 	} `json:"datatables"`
 }
 
@@ -7367,6 +7370,11 @@ type PreviewInline struct {
 // PrincipalAccess defines model for PrincipalAccess.
 type PrincipalAccess struct {
 	Folders []struct {
+		// Blocked why the caller cannot change the principal's own entry; set only where there is one
+		Blocked *string `json:"blocked,omitempty"`
+
+		// Grant the principal's own entry on the folder; absent when none, false for read, true for write
+		Grant *bool  `json:"grant,omitempty"`
 		Name  string `json:"name"`
 		Owner bool   `json:"owner"`
 
@@ -7377,6 +7385,8 @@ type PrincipalAccess struct {
 	Groups  []string `json:"groups"`
 	IsAdmin bool     `json:"is_admin"`
 	Items   []struct {
+		// Blocked why the caller cannot change the principal's own grant; set only where there is one
+		Blocked *string        `json:"blocked,omitempty"`
 		Kind    string         `json:"kind"`
 		Path    string         `json:"path"`
 		Reasons []AccessReason `json:"reasons"`
@@ -11146,6 +11156,24 @@ type GlobalUserUpdateJSONBody struct {
 	IsDevops     *bool   `json:"is_devops,omitempty"`
 	IsSuperAdmin *bool   `json:"is_super_admin,omitempty"`
 	Name         *string `json:"name,omitempty"`
+}
+
+// BrowseAccessFoldersParams defines parameters for BrowseAccessFolders.
+type BrowseAccessFoldersParams struct {
+	// Principal `u/<username>` or `g/<group>`
+	Principal string `form:"principal" json:"principal"`
+}
+
+// BrowseAccessItemsParams defines parameters for BrowseAccessItems.
+type BrowseAccessItemsParams struct {
+	// Principal `u/<username>` or `g/<group>`
+	Principal string `form:"principal" json:"principal"`
+
+	// Prefix only paths starting with this, e.g. `f/billing/`
+	Prefix *string `form:"prefix,omitempty" json:"prefix,omitempty"`
+	Kind   *string `form:"kind,omitempty" json:"kind,omitempty"`
+	Search *string `form:"search,omitempty" json:"search,omitempty"`
+	Offset *int    `form:"offset,omitempty" json:"offset,omitempty"`
 }
 
 // GetPrincipalAccessParams defines parameters for GetPrincipalAccess.
@@ -20975,6 +21003,12 @@ type ClientInterface interface {
 	// BackendVersion request
 	BackendVersion(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// BrowseAccessFolders request
+	BrowseAccessFolders(ctx context.Context, workspace WorkspaceId, params *BrowseAccessFoldersParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// BrowseAccessItems request
+	BrowseAccessItems(ctx context.Context, workspace WorkspaceId, params *BrowseAccessItemsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetPrincipalAccess request
 	GetPrincipalAccess(ctx context.Context, workspace WorkspaceId, params *GetPrincipalAccessParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -27387,6 +27421,30 @@ func (c *Client) GlobalWhoami(ctx context.Context, reqEditors ...RequestEditorFn
 
 func (c *Client) BackendVersion(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewBackendVersionRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BrowseAccessFolders(ctx context.Context, workspace WorkspaceId, params *BrowseAccessFoldersParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBrowseAccessFoldersRequest(c.Server, workspace, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) BrowseAccessItems(ctx context.Context, workspace WorkspaceId, params *BrowseAccessItemsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewBrowseAccessItemsRequest(c.Server, workspace, params)
 	if err != nil {
 		return nil, err
 	}
@@ -48776,6 +48834,174 @@ func NewBackendVersionRequest(server string) (*http.Request, error) {
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewBrowseAccessFoldersRequest generates requests for BrowseAccessFolders
+func NewBrowseAccessFoldersRequest(server string, workspace WorkspaceId, params *BrowseAccessFoldersParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/access/browse_folders", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "principal", runtime.ParamLocationQuery, params.Principal); err != nil {
+			return nil, err
+		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+			return nil, err
+		} else {
+			for k, v := range parsed {
+				for _, v2 := range v {
+					queryValues.Add(k, v2)
+				}
+			}
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewBrowseAccessItemsRequest generates requests for BrowseAccessItems
+func NewBrowseAccessItemsRequest(server string, workspace WorkspaceId, params *BrowseAccessItemsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/access/browse_items", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "principal", runtime.ParamLocationQuery, params.Principal); err != nil {
+			return nil, err
+		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+			return nil, err
+		} else {
+			for k, v := range parsed {
+				for _, v2 := range v {
+					queryValues.Add(k, v2)
+				}
+			}
+		}
+
+		if params.Prefix != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "prefix", runtime.ParamLocationQuery, *params.Prefix); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Kind != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "kind", runtime.ParamLocationQuery, *params.Kind); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Search != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "search", runtime.ParamLocationQuery, *params.Search); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Offset != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "offset", runtime.ParamLocationQuery, *params.Offset); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
 	}
 
 	req, err := http.NewRequest("GET", queryURL.String(), nil)
@@ -99776,6 +100002,12 @@ type ClientWithResponsesInterface interface {
 	// BackendVersionWithResponse request
 	BackendVersionWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*BackendVersionResponse, error)
 
+	// BrowseAccessFoldersWithResponse request
+	BrowseAccessFoldersWithResponse(ctx context.Context, workspace WorkspaceId, params *BrowseAccessFoldersParams, reqEditors ...RequestEditorFn) (*BrowseAccessFoldersResponse, error)
+
+	// BrowseAccessItemsWithResponse request
+	BrowseAccessItemsWithResponse(ctx context.Context, workspace WorkspaceId, params *BrowseAccessItemsParams, reqEditors ...RequestEditorFn) (*BrowseAccessItemsResponse, error)
+
 	// GetPrincipalAccessWithResponse request
 	GetPrincipalAccessWithResponse(ctx context.Context, workspace WorkspaceId, params *GetPrincipalAccessParams, reqEditors ...RequestEditorFn) (*GetPrincipalAccessResponse, error)
 
@@ -107818,6 +108050,67 @@ func (r BackendVersionResponse) StatusCode() int {
 	return 0
 }
 
+type BrowseAccessFoldersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]struct {
+		// Blocked why the caller cannot change this grant
+		Blocked *string `json:"blocked,omitempty"`
+
+		// Grant the principal's entry in the folder's extra_perms; absent when none, false for read, true for write
+		Grant       *bool  `json:"grant"`
+		Name        string `json:"name"`
+		TargetOwner bool   `json:"target_owner"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r BrowseAccessFoldersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BrowseAccessFoldersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type BrowseAccessItemsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		HasMore bool `json:"has_more"`
+		Items   []struct {
+			// Blocked why the caller cannot change this grant
+			Blocked *string `json:"blocked,omitempty"`
+			Grant   *bool   `json:"grant"`
+			Kind    string  `json:"kind"`
+			Path    string  `json:"path"`
+		} `json:"items"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r BrowseAccessItemsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r BrowseAccessItemsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type GetPrincipalAccessResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -108782,8 +109075,15 @@ type CallAiSessionToolResponse struct {
 	HTTPResponse *http.Response
 	JSON200      *struct {
 		Effects []map[string]interface{} `json:"effects"`
-		IsError bool                     `json:"is_error"`
-		Text    string                   `json:"text"`
+
+		// Images images the model reads after the tool results, sent only when the context's reads_images is set
+		Images *[]struct {
+			// Data standard base64
+			Data     string `json:"data"`
+			MimeType string `json:"mime_type"`
+		} `json:"images,omitempty"`
+		IsError bool   `json:"is_error"`
+		Text    string `json:"text"`
 	}
 }
 
@@ -124732,6 +125032,9 @@ type GetForkCreationStatusResponse struct {
 
 		// Step the part of the copy a running fork is in
 		Step *string `json:"step,omitempty"`
+
+		// Warnings what a completed fork goes without, such as objects its data table copies could not carry
+		Warnings *[]string `json:"warnings,omitempty"`
 	}
 }
 type GetForkCreationStatus200Status string
@@ -129453,6 +129756,24 @@ func (c *ClientWithResponses) BackendVersionWithResponse(ctx context.Context, re
 		return nil, err
 	}
 	return ParseBackendVersionResponse(rsp)
+}
+
+// BrowseAccessFoldersWithResponse request returning *BrowseAccessFoldersResponse
+func (c *ClientWithResponses) BrowseAccessFoldersWithResponse(ctx context.Context, workspace WorkspaceId, params *BrowseAccessFoldersParams, reqEditors ...RequestEditorFn) (*BrowseAccessFoldersResponse, error) {
+	rsp, err := c.BrowseAccessFolders(ctx, workspace, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBrowseAccessFoldersResponse(rsp)
+}
+
+// BrowseAccessItemsWithResponse request returning *BrowseAccessItemsResponse
+func (c *ClientWithResponses) BrowseAccessItemsWithResponse(ctx context.Context, workspace WorkspaceId, params *BrowseAccessItemsParams, reqEditors ...RequestEditorFn) (*BrowseAccessItemsResponse, error) {
+	rsp, err := c.BrowseAccessItems(ctx, workspace, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseBrowseAccessItemsResponse(rsp)
 }
 
 // GetPrincipalAccessWithResponse request returning *GetPrincipalAccessResponse
@@ -144053,6 +144374,75 @@ func ParseBackendVersionResponse(rsp *http.Response) (*BackendVersionResponse, e
 	return response, nil
 }
 
+// ParseBrowseAccessFoldersResponse parses an HTTP response from a BrowseAccessFoldersWithResponse call
+func ParseBrowseAccessFoldersResponse(rsp *http.Response) (*BrowseAccessFoldersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BrowseAccessFoldersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []struct {
+			// Blocked why the caller cannot change this grant
+			Blocked *string `json:"blocked,omitempty"`
+
+			// Grant the principal's entry in the folder's extra_perms; absent when none, false for read, true for write
+			Grant       *bool  `json:"grant"`
+			Name        string `json:"name"`
+			TargetOwner bool   `json:"target_owner"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseBrowseAccessItemsResponse parses an HTTP response from a BrowseAccessItemsWithResponse call
+func ParseBrowseAccessItemsResponse(rsp *http.Response) (*BrowseAccessItemsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &BrowseAccessItemsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			HasMore bool `json:"has_more"`
+			Items   []struct {
+				// Blocked why the caller cannot change this grant
+				Blocked *string `json:"blocked,omitempty"`
+				Grant   *bool   `json:"grant"`
+				Kind    string  `json:"kind"`
+				Path    string  `json:"path"`
+			} `json:"items"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetPrincipalAccessResponse parses an HTTP response from a GetPrincipalAccessWithResponse call
 func ParseGetPrincipalAccessResponse(rsp *http.Response) (*GetPrincipalAccessResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -145089,8 +145479,15 @@ func ParseCallAiSessionToolResponse(rsp *http.Response) (*CallAiSessionToolRespo
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
 			Effects []map[string]interface{} `json:"effects"`
-			IsError bool                     `json:"is_error"`
-			Text    string                   `json:"text"`
+
+			// Images images the model reads after the tool results, sent only when the context's reads_images is set
+			Images *[]struct {
+				// Data standard base64
+				Data     string `json:"data"`
+				MimeType string `json:"mime_type"`
+			} `json:"images,omitempty"`
+			IsError bool   `json:"is_error"`
+			Text    string `json:"text"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -161042,6 +161439,9 @@ func ParseGetForkCreationStatusResponse(rsp *http.Response) (*GetForkCreationSta
 
 			// Step the part of the copy a running fork is in
 			Step *string `json:"step,omitempty"`
+
+			// Warnings what a completed fork goes without, such as objects its data table copies could not carry
+			Warnings *[]string `json:"warnings,omitempty"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
