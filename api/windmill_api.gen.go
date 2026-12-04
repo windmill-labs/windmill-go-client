@@ -187,101 +187,6 @@ const (
 	AuditLogActionKindUpdated AuditLogActionKind = "Updated"
 )
 
-// Defines values for AuditLogOperation.
-const (
-	AccountDelete                           AuditLogOperation = "account.delete"
-	AiRequest                               AuditLogOperation = "ai.request"
-	AppsCreate                              AuditLogOperation = "apps.create"
-	AppsDelete                              AuditLogOperation = "apps.delete"
-	AppsUpdate                              AuditLogOperation = "apps.update"
-	FlowsArchive                            AuditLogOperation = "flows.archive"
-	FlowsCreate                             AuditLogOperation = "flows.create"
-	FlowsDelete                             AuditLogOperation = "flows.delete"
-	FlowsUpdate                             AuditLogOperation = "flows.update"
-	FolderAddOwner                          AuditLogOperation = "folder.add_owner"
-	FolderCreate                            AuditLogOperation = "folder.create"
-	FolderDelete                            AuditLogOperation = "folder.delete"
-	FolderRemoveOwner                       AuditLogOperation = "folder.remove_owner"
-	FolderUpdate                            AuditLogOperation = "folder.update"
-	GroupAdduser                            AuditLogOperation = "group.adduser"
-	GroupCreate                             AuditLogOperation = "group.create"
-	GroupDelete                             AuditLogOperation = "group.delete"
-	GroupEdit                               AuditLogOperation = "group.edit"
-	GroupRemoveuser                         AuditLogOperation = "group.removeuser"
-	IgroupAdduser                           AuditLogOperation = "igroup.adduser"
-	IgroupCreate                            AuditLogOperation = "igroup.create"
-	IgroupDelete                            AuditLogOperation = "igroup.delete"
-	IgroupRemoveuser                        AuditLogOperation = "igroup.removeuser"
-	InstanceGroupsJitAdduser                AuditLogOperation = "instance_groups.jit_adduser"
-	InstanceGroupsJitRemoveuser             AuditLogOperation = "instance_groups.jit_removeuser"
-	Jobs                                    AuditLogOperation = "jobs"
-	JobsCancel                              AuditLogOperation = "jobs.cancel"
-	JobsDelete                              AuditLogOperation = "jobs.delete"
-	JobsDisapproval                         AuditLogOperation = "jobs.disapproval"
-	JobsFlowDependencies                    AuditLogOperation = "jobs.flow_dependencies"
-	JobsForceCancel                         AuditLogOperation = "jobs.force_cancel"
-	JobsRun                                 AuditLogOperation = "jobs.run"
-	JobsRunDependencies                     AuditLogOperation = "jobs.run.dependencies"
-	JobsRunFlow                             AuditLogOperation = "jobs.run.flow"
-	JobsRunFlowPreview                      AuditLogOperation = "jobs.run.flow_preview"
-	JobsRunIdentity                         AuditLogOperation = "jobs.run.identity"
-	JobsRunNoop                             AuditLogOperation = "jobs.run.noop"
-	JobsRunNow                              AuditLogOperation = "jobs.run_now"
-	JobsRunPreview                          AuditLogOperation = "jobs.run.preview"
-	JobsRunScript                           AuditLogOperation = "jobs.run.script"
-	JobsRunScriptHub                        AuditLogOperation = "jobs.run.script_hub"
-	OauthLogin                              AuditLogOperation = "oauth.login"
-	OauthLoginFailure                       AuditLogOperation = "oauth.login_failure"
-	OauthSignup                             AuditLogOperation = "oauth.signup"
-	ResourceTypesCreate                     AuditLogOperation = "resource_types.create"
-	ResourceTypesDelete                     AuditLogOperation = "resource_types.delete"
-	ResourceTypesSync                       AuditLogOperation = "resource_types.sync"
-	ResourceTypesUpdate                     AuditLogOperation = "resource_types.update"
-	ResourcesCreate                         AuditLogOperation = "resources.create"
-	ResourcesDelete                         AuditLogOperation = "resources.delete"
-	ResourcesUpdate                         AuditLogOperation = "resources.update"
-	ScheduleCreate                          AuditLogOperation = "schedule.create"
-	ScheduleDelete                          AuditLogOperation = "schedule.delete"
-	ScheduleEdit                            AuditLogOperation = "schedule.edit"
-	ScheduleSetenabled                      AuditLogOperation = "schedule.setenabled"
-	ScriptsArchive                          AuditLogOperation = "scripts.archive"
-	ScriptsCreate                           AuditLogOperation = "scripts.create"
-	ScriptsDelete                           AuditLogOperation = "scripts.delete"
-	ScriptsUpdate                           AuditLogOperation = "scripts.update"
-	UsersAcceptInvite                       AuditLogOperation = "users.accept_invite"
-	UsersAddGlobal                          AuditLogOperation = "users.add_global"
-	UsersAddToWorkspace                     AuditLogOperation = "users.add_to_workspace"
-	UsersCreate                             AuditLogOperation = "users.create"
-	UsersDeclineInvite                      AuditLogOperation = "users.decline_invite"
-	UsersDelete                             AuditLogOperation = "users.delete"
-	UsersImpersonate                        AuditLogOperation = "users.impersonate"
-	UsersLeaveWorkspace                     AuditLogOperation = "users.leave_workspace"
-	UsersLogin                              AuditLogOperation = "users.login"
-	UsersLoginFailure                       AuditLogOperation = "users.login_failure"
-	UsersLogout                             AuditLogOperation = "users.logout"
-	UsersSetpassword                        AuditLogOperation = "users.setpassword"
-	UsersTokenCreate                        AuditLogOperation = "users.token.create"
-	UsersTokenDelete                        AuditLogOperation = "users.token.delete"
-	UsersUpdate                             AuditLogOperation = "users.update"
-	VariablesCreate                         AuditLogOperation = "variables.create"
-	VariablesDecryptSecret                  AuditLogOperation = "variables.decrypt_secret"
-	VariablesDelete                         AuditLogOperation = "variables.delete"
-	VariablesUpdate                         AuditLogOperation = "variables.update"
-	WorkspacesArchive                       AuditLogOperation = "workspaces.archive"
-	WorkspacesCreate                        AuditLogOperation = "workspaces.create"
-	WorkspacesDelete                        AuditLogOperation = "workspaces.delete"
-	WorkspacesEditAutoInviteDomain          AuditLogOperation = "workspaces.edit_auto_invite_domain"
-	WorkspacesEditCommandScript             AuditLogOperation = "workspaces.edit_command_script"
-	WorkspacesEditCopilotConfig             AuditLogOperation = "workspaces.edit_copilot_config"
-	WorkspacesEditDeployTo                  AuditLogOperation = "workspaces.edit_deploy_to"
-	WorkspacesEditErrorHandler              AuditLogOperation = "workspaces.edit_error_handler"
-	WorkspacesEditVariableExpirationHandler AuditLogOperation = "workspaces.edit_variable_expiration_handler"
-	WorkspacesEditWebhook                   AuditLogOperation = "workspaces.edit_webhook"
-	WorkspacesReadEncryptionKey             AuditLogOperation = "workspaces.read_encryption_key"
-	WorkspacesUnarchive                     AuditLogOperation = "workspaces.unarchive"
-	WorkspacesUpdate                        AuditLogOperation = "workspaces.update"
-)
-
 // Defines values for AuthenticationMethod.
 const (
 	AuthenticationMethodApiKey       AuthenticationMethod = "api_key"
@@ -866,6 +771,7 @@ const (
 	JobTriggerKindKafka        JobTriggerKind = "kafka"
 	JobTriggerKindMqtt         JobTriggerKind = "mqtt"
 	JobTriggerKindNats         JobTriggerKind = "nats"
+	JobTriggerKindNextcloud    JobTriggerKind = "nextcloud"
 	JobTriggerKindPostgres     JobTriggerKind = "postgres"
 	JobTriggerKindSchedule     JobTriggerKind = "schedule"
 	JobTriggerKindSqs          JobTriggerKind = "sqs"
@@ -937,9 +843,28 @@ const (
 	MaterializedPartitionStatusRunning      MaterializedPartitionStatus = "running"
 )
 
+// Defines values for McpRoleSettingAccess.
+const (
+	McpRoleSettingAccessFollowRole McpRoleSettingAccess = "follow_role"
+	McpRoleSettingAccessOff        McpRoleSettingAccess = "off"
+	McpRoleSettingAccessReadOnly   McpRoleSettingAccess = "read_only"
+	McpRoleSettingAccessReadRun    McpRoleSettingAccess = "read_run"
+	McpRoleSettingAccessRunnables  McpRoleSettingAccess = "runnables"
+)
+
 // Defines values for McpToolValueToolType.
 const (
 	Mcp McpToolValueToolType = "mcp"
+)
+
+// Defines values for McpWorkspaceAccessAccess.
+const (
+	McpWorkspaceAccessAccessBuildAndRun McpWorkspaceAccessAccess = "build_and_run"
+	McpWorkspaceAccessAccessOff         McpWorkspaceAccessAccess = "off"
+	McpWorkspaceAccessAccessReadAndRun  McpWorkspaceAccessAccess = "read_and_run"
+	McpWorkspaceAccessAccessReadOnly    McpWorkspaceAccessAccess = "read_only"
+	McpWorkspaceAccessAccessRunAndEdit  McpWorkspaceAccessAccess = "run_and_edit"
+	McpWorkspaceAccessAccessRunnables   McpWorkspaceAccessAccess = "runnables"
 )
 
 // Defines values for MemoryAutoKind.
@@ -2490,16 +2415,24 @@ type AuditLog struct {
 	ClientIp *string `json:"client_ip,omitempty"`
 
 	// ForwardedFor The forwarding header as the request carried it (CLIENT_IP_HEADER when set, else X-Forwarded-For), whether or not its sender was trusted.
-	ForwardedFor *string                 `json:"forwarded_for,omitempty"`
-	Id           int                     `json:"id"`
-	Operation    AuditLogOperation       `json:"operation"`
-	Parameters   *map[string]interface{} `json:"parameters,omitempty"`
+	ForwardedFor *string `json:"forwarded_for,omitempty"`
+	Id           int     `json:"id"`
+
+	// Operation what was done, as `<domain>.<action>` (e.g. `jobs.run.script`, `jobs.suspend_resume`)
+	Operation  string                  `json:"operation"`
+	Parameters *map[string]interface{} `json:"parameters,omitempty"`
 
 	// PeerIp Address the connection itself came from, when it is not client_ip (the proxy that forwarded the request).
 	PeerIp    *string   `json:"peer_ip,omitempty"`
 	Resource  *string   `json:"resource,omitempty"`
 	Span      *string   `json:"span,omitempty"`
 	Timestamp time.Time `json:"timestamp"`
+
+	// TokenLabel Label of the token whose prefix is in span, while that token still exists
+	TokenLabel *string `json:"token_label,omitempty"`
+
+	// TokenOwner Workspace username of that token's owner, while the token and the user still exist
+	TokenOwner *string `json:"token_owner,omitempty"`
 
 	// UserAgent User-Agent header of the request.
 	UserAgent   *string `json:"user_agent,omitempty"`
@@ -2509,9 +2442,6 @@ type AuditLog struct {
 
 // AuditLogActionKind defines model for AuditLog.ActionKind.
 type AuditLogActionKind string
-
-// AuditLogOperation defines model for AuditLog.Operation.
-type AuditLogOperation string
 
 // AuthenticationMethod defines model for AuthenticationMethod.
 type AuthenticationMethod string
@@ -2907,6 +2837,15 @@ type CompletedJob struct {
 	StartedAt      time.Time    `json:"started_at"`
 	Success        bool         `json:"success"`
 	Tag            string       `json:"tag"`
+
+	// TokenLabel Label of that token, while it still exists
+	TokenLabel *string `json:"token_label,omitempty"`
+
+	// TokenOwner Workspace username of that token's owner, while the token and the user still exist
+	TokenOwner *string `json:"token_owner,omitempty"`
+
+	// TokenPrefix Prefix of the token whose request started the job. Only returned by getJob, to a caller with read access to the job
+	TokenPrefix *string `json:"token_prefix,omitempty"`
 
 	// TriggerKind job trigger kind (schedule, http, websocket...)
 	TriggerKind *JobTriggerKind `json:"trigger_kind,omitempty"`
@@ -4268,11 +4207,14 @@ type EditWorkspaceUser struct {
 
 // EffectiveRole defines model for EffectiveRole.
 type EffectiveRole struct {
-	Capabilities RoleCapabilities    `json:"capabilities"`
-	Label        string              `json:"label"`
-	Name         string              `json:"name"`
-	Overridden   bool                `json:"overridden"`
-	Source       EffectiveRoleSource `json:"source"`
+	Capabilities RoleCapabilities `json:"capabilities"`
+	Label        string           `json:"label"`
+
+	// Mcp The most a role's members may do through MCP, whatever their token grants (EE). Unset falls through to the layer below.
+	Mcp        *McpRoleSetting     `json:"mcp,omitempty"`
+	Name       string              `json:"name"`
+	Overridden bool                `json:"overridden"`
+	Source     EffectiveRoleSource `json:"source"`
 }
 
 // EffectiveRoleSource defines model for EffectiveRole.Source.
@@ -5728,6 +5670,15 @@ type Job0 struct {
 	Success        bool         `json:"success"`
 	Tag            string       `json:"tag"`
 
+	// TokenLabel Label of that token, while it still exists
+	TokenLabel *string `json:"token_label,omitempty"`
+
+	// TokenOwner Workspace username of that token's owner, while the token and the user still exist
+	TokenOwner *string `json:"token_owner,omitempty"`
+
+	// TokenPrefix Prefix of the token whose request started the job. Only returned by getJob, to a caller with read access to the job
+	TokenPrefix *string `json:"token_prefix,omitempty"`
+
 	// TriggerKind job trigger kind (schedule, http, websocket...)
 	TriggerKind *JobTriggerKind `json:"trigger_kind,omitempty"`
 
@@ -5787,6 +5738,15 @@ type Job1 struct {
 	StartedAt      *time.Time `json:"started_at,omitempty"`
 	Suspend        *float32   `json:"suspend,omitempty"`
 	Tag            string     `json:"tag"`
+
+	// TokenLabel Label of that token, while it still exists
+	TokenLabel *string `json:"token_label,omitempty"`
+
+	// TokenOwner Workspace username of that token's owner, while the token and the user still exist
+	TokenOwner *string `json:"token_owner,omitempty"`
+
+	// TokenPrefix Prefix of the token whose request started the job. Only returned by getJob, to a caller with read access to the job
+	TokenPrefix *string `json:"token_prefix,omitempty"`
 
 	// TriggerKind job trigger kind (schedule, http, websocket...)
 	TriggerKind *JobTriggerKind `json:"trigger_kind,omitempty"`
@@ -6104,6 +6064,21 @@ type MaterializedPartition struct {
 // MaterializedPartitionStatus defines model for MaterializedPartition.Status.
 type MaterializedPartitionStatus string
 
+// McpRoleSetting The most a role's members may do through MCP, whatever their token grants (EE). Unset falls through to the layer below.
+type McpRoleSetting struct {
+	// Access `follow_role` sets no limit, and lifts the instance's when a workspace states it. `runnables` offers the listed scripts and flows as tools and nothing else, and is only accepted in a workspace's overrides.
+	Access McpRoleSettingAccess `json:"access"`
+
+	// Flows With `runnables`, flow paths, as for scripts.
+	Flows *[]string `json:"flows,omitempty"`
+
+	// Scripts With `runnables`, script paths, `*` or an exact path or a `<prefix>/*` subtree.
+	Scripts *[]string `json:"scripts,omitempty"`
+}
+
+// McpRoleSettingAccess `follow_role` sets no limit, and lifts the instance's when a workspace states it. `runnables` offers the listed scripts and flows as tools and nothing else, and is only accepted in a workspace's overrides.
+type McpRoleSettingAccess string
+
 // McpToolValue Reference to an external MCP (Model Context Protocol) tool. The AI can call tools from MCP servers
 type McpToolValue struct {
 	// ExcludeTools Blacklist of tools to exclude from this MCP server
@@ -6119,6 +6094,22 @@ type McpToolValue struct {
 
 // McpToolValueToolType defines model for McpToolValue.ToolType.
 type McpToolValueToolType string
+
+// McpWorkspaceAccess defines model for McpWorkspaceAccess.
+type McpWorkspaceAccess struct {
+	Access McpWorkspaceAccessAccess `json:"access"`
+	Id     string                   `json:"id"`
+	Name   string                   `json:"name"`
+
+	// Restricted With `build_and_run`, whether the caller's role still authors only some kinds, or the deploy rules block the caller.
+	Restricted bool `json:"restricted"`
+
+	// Runnables With `runnables`, how many scripts and flows are offered.
+	Runnables *int `json:"runnables,omitempty"`
+}
+
+// McpWorkspaceAccessAccess defines model for McpWorkspaceAccess.Access.
+type McpWorkspaceAccessAccess string
 
 // MemoryAuto Deprecated, still read as it was written: the run's memory id, else the `memory_id` here.
 // The step's own `memory_id` is not read while this kind is set; switch the kind to `window`
@@ -7640,6 +7631,15 @@ type QueuedJob struct {
 	Suspend        *float32   `json:"suspend,omitempty"`
 	Tag            string     `json:"tag"`
 
+	// TokenLabel Label of that token, while it still exists
+	TokenLabel *string `json:"token_label,omitempty"`
+
+	// TokenOwner Workspace username of that token's owner, while the token and the user still exist
+	TokenOwner *string `json:"token_owner,omitempty"`
+
+	// TokenPrefix Prefix of the token whose request started the job. Only returned by getJob, to a caller with read access to the job
+	TokenPrefix *string `json:"token_prefix,omitempty"`
+
 	// TriggerKind job trigger kind (schedule, http, websocket...)
 	TriggerKind *JobTriggerKind `json:"trigger_kind,omitempty"`
 
@@ -7868,6 +7868,9 @@ type RoleOverride struct {
 	// Capabilities A partial RoleCapabilities; an unset key falls through to the layer below.
 	Capabilities *RoleCapabilitiesPatch `json:"capabilities,omitempty"`
 	Label        *string                `json:"label,omitempty"`
+
+	// Mcp The most a role's members may do through MCP, whatever their token grants (EE). Unset falls through to the layer below.
+	Mcp *McpRoleSetting `json:"mcp,omitempty"`
 }
 
 // RoleOverrides A workspace's overrides keyed by role name; a name the instance does not define adds a workspace-only role (EE).
@@ -9374,9 +9377,12 @@ type WorkspaceReassignment struct {
 // WorkspaceRoles defines model for WorkspaceRoles.
 type WorkspaceRoles struct {
 	// CustomRolesEnabled Whether this workspace may add roles of its own.
-	CustomRolesEnabled bool             `json:"custom_roles_enabled"`
-	MyCapabilities     RoleCapabilities `json:"my_capabilities"`
-	MyRole             *string          `json:"my_role"`
+	CustomRolesEnabled bool `json:"custom_roles_enabled"`
+
+	// InstanceMcp The instance's own MCP limit of each role that has one (EE). In `roles` a workspace override replaces it.
+	InstanceMcp    map[string]McpRoleSetting `json:"instance_mcp"`
+	MyCapabilities RoleCapabilities          `json:"my_capabilities"`
+	MyRole         *string                   `json:"my_role"`
 
 	// Overrides A workspace's overrides keyed by role name; a name the instance does not define adds a workspace-only role (EE).
 	Overrides RoleOverrides   `json:"overrides"`
@@ -10671,6 +10677,15 @@ type CountJobsByTagParams struct {
 
 	// WorkspaceId Specific workspace ID to filter results (optional)
 	WorkspaceId *string `form:"workspace_id,omitempty" json:"workspace_id,omitempty"`
+}
+
+// ListMcpWorkspaceAccessParams defines parameters for ListMcpWorkspaceAccess.
+type ListMcpWorkspaceAccessParams struct {
+	// SuperAdmin As a connection carrying the caller's superadmin rights, in every workspace of the instance.
+	SuperAdmin *bool `form:"super_admin,omitempty" json:"super_admin,omitempty"`
+
+	// WithCounts Count the scripts and flows offered as tools.
+	WithCounts *bool `form:"with_counts,omitempty" json:"with_counts,omitempty"`
 }
 
 // McpOAuthCallbackParams defines parameters for McpOAuthCallback.
@@ -11969,6 +11984,9 @@ type ListAuditLogsParams struct {
 
 	// JobId only the entries about this run and the jobs under it (steps, loop iterations and subflows at any depth): who started, viewed, cancelled, approved, resumed or deleted each
 	JobId *openapi_types.UUID `form:"job_id,omitempty" json:"job_id,omitempty"`
+
+	// Span only the entries made with this token, by its prefix
+	Span *string `form:"span,omitempty" json:"span,omitempty"`
 }
 
 // ListAuditLogsParamsActionKind defines parameters for ListAuditLogs.
@@ -12068,6 +12086,9 @@ type ListExtendedJobsParams struct {
 
 	// SchedulePath mask to filter by schedule path
 	SchedulePath *SchedulePath `form:"schedule_path,omitempty" json:"schedule_path,omitempty"`
+
+	// TriggerPath filter by trigger path. Supports comma-separated list (e.g. 'f/trigger1,f/trigger2') and negation by prefixing all values with '!' (e.g. '!f/trigger1,!f/trigger2')
+	TriggerPath *TriggerPath `form:"trigger_path,omitempty" json:"trigger_path,omitempty"`
 
 	// ScriptHash mask to filter exact matching path
 	ScriptHash *ScriptExactHash `form:"script_hash,omitempty" json:"script_hash,omitempty"`
@@ -13462,6 +13483,9 @@ type ListJobsParams struct {
 	// SchedulePath mask to filter by schedule path
 	SchedulePath *SchedulePath `form:"schedule_path,omitempty" json:"schedule_path,omitempty"`
 
+	// TriggerPath filter by trigger path. Supports comma-separated list (e.g. 'f/trigger1,f/trigger2') and negation by prefixing all values with '!' (e.g. '!f/trigger1,!f/trigger2')
+	TriggerPath *TriggerPath `form:"trigger_path,omitempty" json:"trigger_path,omitempty"`
+
 	// ScriptHash mask to filter exact matching path
 	ScriptHash *ScriptExactHash `form:"script_hash,omitempty" json:"script_hash,omitempty"`
 
@@ -13578,6 +13602,12 @@ type ListFilteredJobsUuidsParams struct {
 
 	// SchedulePath mask to filter by schedule path
 	SchedulePath *SchedulePath `form:"schedule_path,omitempty" json:"schedule_path,omitempty"`
+
+	// TriggerPath filter by trigger path. Supports comma-separated list (e.g. 'f/trigger1,f/trigger2') and negation by prefixing all values with '!' (e.g. '!f/trigger1,!f/trigger2')
+	TriggerPath *TriggerPath `form:"trigger_path,omitempty" json:"trigger_path,omitempty"`
+
+	// JobTriggerKindParam filter by trigger kind. Supports comma-separated list (e.g. 'schedule,webhook') and negation by prefixing all values with '!' (e.g. '!schedule,!webhook')
+	JobTriggerKindParam *JobTriggerKindParam `form:"trigger_kind,omitempty" json:"trigger_kind,omitempty"`
 
 	// ScriptHash mask to filter exact matching path
 	ScriptHash *ScriptExactHash `form:"script_hash,omitempty" json:"script_hash,omitempty"`
@@ -13794,6 +13824,12 @@ type ListFilteredQueueUuidsParams struct {
 
 	// SchedulePath mask to filter by schedule path
 	SchedulePath *SchedulePath `form:"schedule_path,omitempty" json:"schedule_path,omitempty"`
+
+	// TriggerPath filter by trigger path. Supports comma-separated list (e.g. 'f/trigger1,f/trigger2') and negation by prefixing all values with '!' (e.g. '!f/trigger1,!f/trigger2')
+	TriggerPath *TriggerPath `form:"trigger_path,omitempty" json:"trigger_path,omitempty"`
+
+	// JobTriggerKindParam filter by trigger kind. Supports comma-separated list (e.g. 'schedule,webhook') and negation by prefixing all values with '!' (e.g. '!schedule,!webhook')
+	JobTriggerKindParam *JobTriggerKindParam `form:"trigger_kind,omitempty" json:"trigger_kind,omitempty"`
 
 	// ScriptHash mask to filter exact matching path
 	ScriptHash *ScriptExactHash `form:"script_hash,omitempty" json:"script_hash,omitempty"`
@@ -16034,6 +16070,12 @@ type EditLargeFileStorageConfigJSONBody struct {
 	LargeFileStorage *LargeFileStorage `json:"large_file_storage,omitempty"`
 }
 
+// EditPostForkScriptJSONBody defines parameters for EditPostForkScript.
+type EditPostForkScriptJSONBody struct {
+	// Path `script/<path>` or `flow/<path>`; omit or null to run nothing
+	Path *string `json:"path,omitempty"`
+}
+
 // EditSlackCommandJSONBody defines parameters for EditSlackCommand.
 type EditSlackCommandJSONBody struct {
 	SlackCommandScript *string `json:"slack_command_script,omitempty"`
@@ -17433,6 +17475,9 @@ type EditInstanceGroupsJSONRequestBody EditInstanceGroupsJSONBody
 
 // EditLargeFileStorageConfigJSONRequestBody defines body for EditLargeFileStorageConfig for application/json ContentType.
 type EditLargeFileStorageConfigJSONRequestBody EditLargeFileStorageConfigJSONBody
+
+// EditPostForkScriptJSONRequestBody defines body for EditPostForkScript for application/json ContentType.
+type EditPostForkScriptJSONRequestBody EditPostForkScriptJSONBody
 
 // EditSlackCommandJSONRequestBody defines body for EditSlackCommand for application/json ContentType.
 type EditSlackCommandJSONRequestBody EditSlackCommandJSONBody
@@ -20448,6 +20493,9 @@ type ClientInterface interface {
 	// GetMcpOAuthServerClient request
 	GetMcpOAuthServerClient(ctx context.Context, clientId string, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListMcpWorkspaceAccess request
+	ListMcpWorkspaceAccess(ctx context.Context, params *ListMcpWorkspaceAccessParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// McpOAuthCallback request
 	McpOAuthCallback(ctx context.Context, params *McpOAuthCallbackParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -22514,6 +22562,9 @@ type ClientInterface interface {
 
 	UpdateKafkaTrigger(ctx context.Context, workspace WorkspaceId, path Path, body UpdateKafkaTriggerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListMcpRunnableTools request
+	ListMcpRunnableTools(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// CreateMqttTriggerWithBody request with any body
 	CreateMqttTriggerWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -23567,6 +23618,11 @@ type ClientInterface interface {
 	EditLargeFileStorageConfigWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	EditLargeFileStorageConfig(ctx context.Context, workspace WorkspaceId, body EditLargeFileStorageConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// EditPostForkScriptWithBody request with any body
+	EditPostForkScriptWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	EditPostForkScript(ctx context.Context, workspace WorkspaceId, body EditPostForkScriptJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// EditSlackCommandWithBody request with any body
 	EditSlackCommandWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -24961,6 +25017,18 @@ func (c *Client) GetDbClock(ctx context.Context, reqEditors ...RequestEditorFn) 
 
 func (c *Client) GetMcpOAuthServerClient(ctx context.Context, clientId string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetMcpOAuthServerClientRequest(c.Server, clientId)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListMcpWorkspaceAccess(ctx context.Context, params *ListMcpWorkspaceAccessParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMcpWorkspaceAccessRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -34103,6 +34171,18 @@ func (c *Client) UpdateKafkaTrigger(ctx context.Context, workspace WorkspaceId, 
 	return c.Client.Do(req)
 }
 
+func (c *Client) ListMcpRunnableTools(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMcpRunnableToolsRequest(c.Server, workspace)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) CreateMqttTriggerWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewCreateMqttTriggerRequestWithBody(c.Server, workspace, contentType, body)
 	if err != nil {
@@ -38759,6 +38839,30 @@ func (c *Client) EditLargeFileStorageConfig(ctx context.Context, workspace Works
 	return c.Client.Do(req)
 }
 
+func (c *Client) EditPostForkScriptWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEditPostForkScriptRequestWithBody(c.Server, workspace, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) EditPostForkScript(ctx context.Context, workspace WorkspaceId, body EditPostForkScriptJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewEditPostForkScriptRequest(c.Server, workspace, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) EditSlackCommandWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewEditSlackCommandRequestWithBody(c.Server, workspace, contentType, body)
 	if err != nil {
@@ -42957,6 +43061,71 @@ func NewGetMcpOAuthServerClientRequest(server string, clientId string) (*http.Re
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListMcpWorkspaceAccessRequest generates requests for ListMcpWorkspaceAccess
+func NewListMcpWorkspaceAccessRequest(server string, params *ListMcpWorkspaceAccessParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/mcp/gateway/oauth/server/workspace_access")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.SuperAdmin != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "super_admin", runtime.ParamLocationQuery, *params.SuperAdmin); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.WithCounts != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "with_counts", runtime.ParamLocationQuery, *params.WithCounts); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
 	}
 
 	req, err := http.NewRequest("GET", queryURL.String(), nil)
@@ -55289,6 +55458,22 @@ func NewListAuditLogsRequest(server string, workspace WorkspaceId, params *ListA
 
 		}
 
+		if params.Span != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "span", runtime.ParamLocationQuery, *params.Span); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
 		queryURL.RawQuery = queryValues.Encode()
 	}
 
@@ -56566,6 +56751,22 @@ func NewListExtendedJobsRequest(server string, workspace WorkspaceId, params *Li
 		if params.SchedulePath != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "schedule_path", runtime.ParamLocationQuery, *params.SchedulePath); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.TriggerPath != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "trigger_path", runtime.ParamLocationQuery, *params.TriggerPath); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -69450,6 +69651,22 @@ func NewListJobsRequest(server string, workspace WorkspaceId, params *ListJobsPa
 
 		}
 
+		if params.TriggerPath != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "trigger_path", runtime.ParamLocationQuery, *params.TriggerPath); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
 		if params.ScriptHash != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "script_hash", runtime.ParamLocationQuery, *params.ScriptHash); err != nil {
@@ -70069,6 +70286,38 @@ func NewListFilteredJobsUuidsRequest(server string, workspace WorkspaceId, param
 		if params.SchedulePath != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "schedule_path", runtime.ParamLocationQuery, *params.SchedulePath); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.TriggerPath != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "trigger_path", runtime.ParamLocationQuery, *params.TriggerPath); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.JobTriggerKindParam != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "trigger_kind", runtime.ParamLocationQuery, *params.JobTriggerKindParam); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -71424,6 +71673,38 @@ func NewListFilteredQueueUuidsRequest(server string, workspace WorkspaceId, para
 		if params.SchedulePath != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "schedule_path", runtime.ParamLocationQuery, *params.SchedulePath); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.TriggerPath != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "trigger_path", runtime.ParamLocationQuery, *params.TriggerPath); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.JobTriggerKindParam != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "trigger_kind", runtime.ParamLocationQuery, *params.JobTriggerKindParam); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -79562,6 +79843,40 @@ func NewUpdateKafkaTriggerRequestWithBody(server string, workspace WorkspaceId, 
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListMcpRunnableToolsRequest generates requests for ListMcpRunnableTools
+func NewListMcpRunnableToolsRequest(server string, workspace WorkspaceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/mcp/runnable_tools", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -94891,6 +95206,53 @@ func NewEditLargeFileStorageConfigRequestWithBody(server string, workspace Works
 	return req, nil
 }
 
+// NewEditPostForkScriptRequest calls the generic EditPostForkScript builder with application/json body
+func NewEditPostForkScriptRequest(server string, workspace WorkspaceId, body EditPostForkScriptJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewEditPostForkScriptRequestWithBody(server, workspace, "application/json", bodyReader)
+}
+
+// NewEditPostForkScriptRequestWithBody generates requests for EditPostForkScript with any type of body
+func NewEditPostForkScriptRequestWithBody(server string, workspace WorkspaceId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/workspaces/edit_post_fork_script", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewEditSlackCommandRequest calls the generic EditSlackCommand builder with application/json body
 func NewEditSlackCommandRequest(server string, workspace WorkspaceId, body EditSlackCommandJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -99447,6 +99809,9 @@ type ClientWithResponsesInterface interface {
 	// GetMcpOAuthServerClientWithResponse request
 	GetMcpOAuthServerClientWithResponse(ctx context.Context, clientId string, reqEditors ...RequestEditorFn) (*GetMcpOAuthServerClientResponse, error)
 
+	// ListMcpWorkspaceAccessWithResponse request
+	ListMcpWorkspaceAccessWithResponse(ctx context.Context, params *ListMcpWorkspaceAccessParams, reqEditors ...RequestEditorFn) (*ListMcpWorkspaceAccessResponse, error)
+
 	// McpOAuthCallbackWithResponse request
 	McpOAuthCallbackWithResponse(ctx context.Context, params *McpOAuthCallbackParams, reqEditors ...RequestEditorFn) (*McpOAuthCallbackResponse, error)
 
@@ -101513,6 +101878,9 @@ type ClientWithResponsesInterface interface {
 
 	UpdateKafkaTriggerWithResponse(ctx context.Context, workspace WorkspaceId, path Path, body UpdateKafkaTriggerJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateKafkaTriggerResponse, error)
 
+	// ListMcpRunnableToolsWithResponse request
+	ListMcpRunnableToolsWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*ListMcpRunnableToolsResponse, error)
+
 	// CreateMqttTriggerWithBodyWithResponse request with any body
 	CreateMqttTriggerWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateMqttTriggerResponse, error)
 
@@ -102566,6 +102934,11 @@ type ClientWithResponsesInterface interface {
 	EditLargeFileStorageConfigWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EditLargeFileStorageConfigResponse, error)
 
 	EditLargeFileStorageConfigWithResponse(ctx context.Context, workspace WorkspaceId, body EditLargeFileStorageConfigJSONRequestBody, reqEditors ...RequestEditorFn) (*EditLargeFileStorageConfigResponse, error)
+
+	// EditPostForkScriptWithBodyWithResponse request with any body
+	EditPostForkScriptWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EditPostForkScriptResponse, error)
+
+	EditPostForkScriptWithResponse(ctx context.Context, workspace WorkspaceId, body EditPostForkScriptJSONRequestBody, reqEditors ...RequestEditorFn) (*EditPostForkScriptResponse, error)
 
 	// EditSlackCommandWithBodyWithResponse request with any body
 	EditSlackCommandWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EditSlackCommandResponse, error)
@@ -104665,6 +105038,28 @@ func (r GetMcpOAuthServerClientResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetMcpOAuthServerClientResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListMcpWorkspaceAccessResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]McpWorkspaceAccess
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMcpWorkspaceAccessResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMcpWorkspaceAccessResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -117975,6 +118370,34 @@ func (r UpdateKafkaTriggerResponse) StatusCode() int {
 	return 0
 }
 
+type ListMcpRunnableToolsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]struct {
+		Description string `json:"description"`
+		Name        string `json:"name"`
+
+		// Parameters The JSON Schema of its arguments.
+		Parameters map[string]interface{} `json:"parameters"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMcpRunnableToolsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMcpRunnableToolsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type CreateMqttTriggerResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -124831,6 +125254,27 @@ func (r EditLargeFileStorageConfigResponse) StatusCode() int {
 	return 0
 }
 
+type EditPostForkScriptResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r EditPostForkScriptResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r EditPostForkScriptResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type EditSlackCommandResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -125360,12 +125804,15 @@ type GetPublicSettingsResponse struct {
 		DeployUi                      *WorkspaceDeployUISettings `json:"deploy_ui,omitempty"`
 		LargeFileStorage              *LargeFileStorage          `json:"large_file_storage,omitempty"`
 		MuteCriticalAlerts            *bool                      `json:"mute_critical_alerts,omitempty"`
-		SlackName                     *string                    `json:"slack_name,omitempty"`
-		SlackTeamId                   *string                    `json:"slack_team_id,omitempty"`
-		TeamsTeamGuid                 *string                    `json:"teams_team_guid,omitempty"`
-		TeamsTeamId                   *string                    `json:"teams_team_id,omitempty"`
-		TeamsTeamName                 *string                    `json:"teams_team_name,omitempty"`
-		WorkspaceId                   string                     `json:"workspace_id"`
+
+		// PostForkScript The `script/<path>` or `flow/<path>` every new fork of this workspace runs in itself, as the group `g/post_fork_script`, once its data tables are copied.
+		PostForkScript *string `json:"post_fork_script,omitempty"`
+		SlackName      *string `json:"slack_name,omitempty"`
+		SlackTeamId    *string `json:"slack_team_id,omitempty"`
+		TeamsTeamGuid  *string `json:"teams_team_guid,omitempty"`
+		TeamsTeamId    *string `json:"teams_team_id,omitempty"`
+		TeamsTeamName  *string `json:"teams_team_name,omitempty"`
+		WorkspaceId    string  `json:"workspace_id"`
 	}
 }
 
@@ -125444,6 +125891,9 @@ type GetSettingsResponse struct {
 		MuteCriticalAlerts *bool             `json:"mute_critical_alerts,omitempty"`
 		OperatorSettings   *OperatorSettings `json:"operator_settings"`
 		Plan               *string           `json:"plan,omitempty"`
+
+		// PostForkScript The `script/<path>` or `flow/<path>` every new fork of this workspace runs in itself, as the group `g/post_fork_script`, once its data tables are copied.
+		PostForkScript *string `json:"post_fork_script,omitempty"`
 
 		// PublicAppExecutionLimitPerMinute Rate limit for public app executions per minute per server. NULL or 0 means disabled.
 		PublicAppExecutionLimitPerMinute *int    `json:"public_app_execution_limit_per_minute,omitempty"`
@@ -127971,6 +128421,15 @@ func (c *ClientWithResponses) GetMcpOAuthServerClientWithResponse(ctx context.Co
 		return nil, err
 	}
 	return ParseGetMcpOAuthServerClientResponse(rsp)
+}
+
+// ListMcpWorkspaceAccessWithResponse request returning *ListMcpWorkspaceAccessResponse
+func (c *ClientWithResponses) ListMcpWorkspaceAccessWithResponse(ctx context.Context, params *ListMcpWorkspaceAccessParams, reqEditors ...RequestEditorFn) (*ListMcpWorkspaceAccessResponse, error) {
+	rsp, err := c.ListMcpWorkspaceAccess(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMcpWorkspaceAccessResponse(rsp)
 }
 
 // McpOAuthCallbackWithResponse request returning *McpOAuthCallbackResponse
@@ -134605,6 +135064,15 @@ func (c *ClientWithResponses) UpdateKafkaTriggerWithResponse(ctx context.Context
 	return ParseUpdateKafkaTriggerResponse(rsp)
 }
 
+// ListMcpRunnableToolsWithResponse request returning *ListMcpRunnableToolsResponse
+func (c *ClientWithResponses) ListMcpRunnableToolsWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*ListMcpRunnableToolsResponse, error) {
+	rsp, err := c.ListMcpRunnableTools(ctx, workspace, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMcpRunnableToolsResponse(rsp)
+}
+
 // CreateMqttTriggerWithBodyWithResponse request with arbitrary body returning *CreateMqttTriggerResponse
 func (c *ClientWithResponses) CreateMqttTriggerWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateMqttTriggerResponse, error) {
 	rsp, err := c.CreateMqttTriggerWithBody(ctx, workspace, contentType, body, reqEditors...)
@@ -137987,6 +138455,23 @@ func (c *ClientWithResponses) EditLargeFileStorageConfigWithResponse(ctx context
 	return ParseEditLargeFileStorageConfigResponse(rsp)
 }
 
+// EditPostForkScriptWithBodyWithResponse request with arbitrary body returning *EditPostForkScriptResponse
+func (c *ClientWithResponses) EditPostForkScriptWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EditPostForkScriptResponse, error) {
+	rsp, err := c.EditPostForkScriptWithBody(ctx, workspace, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEditPostForkScriptResponse(rsp)
+}
+
+func (c *ClientWithResponses) EditPostForkScriptWithResponse(ctx context.Context, workspace WorkspaceId, body EditPostForkScriptJSONRequestBody, reqEditors ...RequestEditorFn) (*EditPostForkScriptResponse, error) {
+	rsp, err := c.EditPostForkScript(ctx, workspace, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseEditPostForkScriptResponse(rsp)
+}
+
 // EditSlackCommandWithBodyWithResponse request with arbitrary body returning *EditSlackCommandResponse
 func (c *ClientWithResponses) EditSlackCommandWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*EditSlackCommandResponse, error) {
 	rsp, err := c.EditSlackCommandWithBody(ctx, workspace, contentType, body, reqEditors...)
@@ -140967,6 +141452,32 @@ func ParseGetMcpOAuthServerClientResponse(rsp *http.Response) (*GetMcpOAuthServe
 			CreatedAt    time.Time `json:"created_at"`
 			RedirectUris []string  `json:"redirect_uris"`
 		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListMcpWorkspaceAccessResponse parses an HTTP response from a ListMcpWorkspaceAccessWithResponse call
+func ParseListMcpWorkspaceAccessResponse(rsp *http.Response) (*ListMcpWorkspaceAccessResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMcpWorkspaceAccessResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []McpWorkspaceAccess
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -154341,6 +154852,38 @@ func ParseUpdateKafkaTriggerResponse(rsp *http.Response) (*UpdateKafkaTriggerRes
 	return response, nil
 }
 
+// ParseListMcpRunnableToolsResponse parses an HTTP response from a ListMcpRunnableToolsWithResponse call
+func ParseListMcpRunnableToolsResponse(rsp *http.Response) (*ListMcpRunnableToolsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMcpRunnableToolsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []struct {
+			Description string `json:"description"`
+			Name        string `json:"name"`
+
+			// Parameters The JSON Schema of its arguments.
+			Parameters map[string]interface{} `json:"parameters"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseCreateMqttTriggerResponse parses an HTTP response from a CreateMqttTriggerWithResponse call
 func ParseCreateMqttTriggerResponse(rsp *http.Response) (*CreateMqttTriggerResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -161262,6 +161805,22 @@ func ParseEditLargeFileStorageConfigResponse(rsp *http.Response) (*EditLargeFile
 	return response, nil
 }
 
+// ParseEditPostForkScriptResponse parses an HTTP response from a EditPostForkScriptWithResponse call
+func ParseEditPostForkScriptResponse(rsp *http.Response) (*EditPostForkScriptResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &EditPostForkScriptResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
 // ParseEditSlackCommandResponse parses an HTTP response from a EditSlackCommandWithResponse call
 func ParseEditSlackCommandResponse(rsp *http.Response) (*EditSlackCommandResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -161818,12 +162377,15 @@ func ParseGetPublicSettingsResponse(rsp *http.Response) (*GetPublicSettingsRespo
 			DeployUi                      *WorkspaceDeployUISettings `json:"deploy_ui,omitempty"`
 			LargeFileStorage              *LargeFileStorage          `json:"large_file_storage,omitempty"`
 			MuteCriticalAlerts            *bool                      `json:"mute_critical_alerts,omitempty"`
-			SlackName                     *string                    `json:"slack_name,omitempty"`
-			SlackTeamId                   *string                    `json:"slack_team_id,omitempty"`
-			TeamsTeamGuid                 *string                    `json:"teams_team_guid,omitempty"`
-			TeamsTeamId                   *string                    `json:"teams_team_id,omitempty"`
-			TeamsTeamName                 *string                    `json:"teams_team_name,omitempty"`
-			WorkspaceId                   string                     `json:"workspace_id"`
+
+			// PostForkScript The `script/<path>` or `flow/<path>` every new fork of this workspace runs in itself, as the group `g/post_fork_script`, once its data tables are copied.
+			PostForkScript *string `json:"post_fork_script,omitempty"`
+			SlackName      *string `json:"slack_name,omitempty"`
+			SlackTeamId    *string `json:"slack_team_id,omitempty"`
+			TeamsTeamGuid  *string `json:"teams_team_guid,omitempty"`
+			TeamsTeamId    *string `json:"teams_team_id,omitempty"`
+			TeamsTeamName  *string `json:"teams_team_name,omitempty"`
+			WorkspaceId    string  `json:"workspace_id"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -161910,6 +162472,9 @@ func ParseGetSettingsResponse(rsp *http.Response) (*GetSettingsResponse, error) 
 			MuteCriticalAlerts *bool             `json:"mute_critical_alerts,omitempty"`
 			OperatorSettings   *OperatorSettings `json:"operator_settings"`
 			Plan               *string           `json:"plan,omitempty"`
+
+			// PostForkScript The `script/<path>` or `flow/<path>` every new fork of this workspace runs in itself, as the group `g/post_fork_script`, once its data tables are copied.
+			PostForkScript *string `json:"post_fork_script,omitempty"`
 
 			// PublicAppExecutionLimitPerMinute Rate limit for public app executions per minute per server. NULL or 0 means disabled.
 			PublicAppExecutionLimitPerMinute *int    `json:"public_app_execution_limit_per_minute,omitempty"`
