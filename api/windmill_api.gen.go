@@ -1897,6 +1897,9 @@ type AIConfig struct {
 
 	// WebSearch The search API the AI chat searches the web and reads pages through when the model's provider has no built-in web search. Read from the workspace's own settings like `copilot_disabled`.
 	WebSearch *AIWebSearchConfig `json:"web_search,omitempty"`
+
+	// WorkspaceModelsInFlowsDisabled Refuses the calls of AI agent and AI decision steps on `$ai_settings` (saved agents and eval judges included); other callers of the AI proxy are not restricted. Set on the instance, it applies to the workspaces running on the instance's providers.
+	WorkspaceModelsInFlowsDisabled *bool `json:"workspace_models_in_flows_disabled,omitempty"`
 }
 
 // AIProvider defines model for AIProvider.
@@ -4210,7 +4213,7 @@ type EffectiveRole struct {
 	Capabilities RoleCapabilities `json:"capabilities"`
 	Label        string           `json:"label"`
 
-	// Mcp The most a role's members may do through MCP, whatever their token grants (EE). Unset falls through to the layer below.
+	// Mcp The most a role's members may do through MCP, whatever their token grants. Unset falls through to the layer below.
 	Mcp        *McpRoleSetting     `json:"mcp,omitempty"`
 	Name       string              `json:"name"`
 	Overridden bool                `json:"overridden"`
@@ -5544,10 +5547,11 @@ type InstanceAIProviderSummary struct {
 
 // InstanceAISummary defines model for InstanceAISummary.
 type InstanceAISummary struct {
-	CodeCompletionModel *AIProviderModel            `json:"code_completion_model,omitempty"`
-	DefaultModel        *AIProviderModel            `json:"default_model,omitempty"`
-	MetadataModel       *AIProviderModel            `json:"metadata_model,omitempty"`
-	Providers           []InstanceAIProviderSummary `json:"providers"`
+	CodeCompletionModel            *AIProviderModel            `json:"code_completion_model,omitempty"`
+	DefaultModel                   *AIProviderModel            `json:"default_model,omitempty"`
+	MetadataModel                  *AIProviderModel            `json:"metadata_model,omitempty"`
+	Providers                      []InstanceAIProviderSummary `json:"providers"`
+	WorkspaceModelsInFlowsDisabled *bool                       `json:"workspace_models_in_flows_disabled,omitempty"`
 }
 
 // InstanceConfig Unified instance configuration combining global settings and worker group configs
@@ -6064,13 +6068,16 @@ type MaterializedPartition struct {
 // MaterializedPartitionStatus defines model for MaterializedPartition.Status.
 type MaterializedPartitionStatus string
 
-// McpRoleSetting The most a role's members may do through MCP, whatever their token grants (EE). Unset falls through to the layer below.
+// McpRoleSetting The most a role's members may do through MCP, whatever their token grants. Unset falls through to the layer below.
 type McpRoleSetting struct {
 	// Access `follow_role` sets no limit, and lifts the instance's when a workspace states it. `runnables` offers the listed scripts and flows as tools and nothing else, and is only accepted in a workspace's overrides.
 	Access McpRoleSettingAccess `json:"access"`
 
 	// Flows With `runnables`, flow paths, as for scripts.
 	Flows *[]string `json:"flows,omitempty"`
+
+	// Instructions With `runnables`, sent to the AI client when it connects, after the server's own instructions. A request to the model, not a permission.
+	Instructions *string `json:"instructions,omitempty"`
 
 	// Scripts With `runnables`, script paths, `*` or an exact path or a `<prefix>/*` subtree.
 	Scripts *[]string `json:"scripts,omitempty"`
@@ -6098,8 +6105,11 @@ type McpToolValueToolType string
 // McpWorkspaceAccess defines model for McpWorkspaceAccess.
 type McpWorkspaceAccess struct {
 	Access McpWorkspaceAccessAccess `json:"access"`
-	Id     string                   `json:"id"`
-	Name   string                   `json:"name"`
+
+	// Admin The caller is an admin of this workspace, rights a connection may carry or not.
+	Admin bool   `json:"admin"`
+	Id    string `json:"id"`
+	Name  string `json:"name"`
 
 	// Restricted With `build_and_run`, whether the caller's role still authors only some kinds, or the deploy rules block the caller.
 	Restricted bool `json:"restricted"`
@@ -7869,7 +7879,7 @@ type RoleOverride struct {
 	Capabilities *RoleCapabilitiesPatch `json:"capabilities,omitempty"`
 	Label        *string                `json:"label,omitempty"`
 
-	// Mcp The most a role's members may do through MCP, whatever their token grants (EE). Unset falls through to the layer below.
+	// Mcp The most a role's members may do through MCP, whatever their token grants. Unset falls through to the layer below.
 	Mcp *McpRoleSetting `json:"mcp,omitempty"`
 }
 
@@ -10089,7 +10099,7 @@ type SchemasProviderConfig struct {
 	// ReasoningEffort Provider-native reasoning effort token (e.g. 'low', 'high', 'none') for models that support extended thinking. Optional; unset leaves the provider default.
 	ReasoningEffort *string `json:"reasoning_effort,omitempty"`
 
-	// Resource Resource reference in format '$res:{resource_path}' pointing to provider credentials
+	// Resource Resource reference in format '$res:{resource_path}' pointing to provider credentials, or '$ai_settings' to run on the models enabled in the workspace AI settings through the AI proxy
 	Resource string `json:"resource"`
 }
 
@@ -10683,6 +10693,9 @@ type CountJobsByTagParams struct {
 type ListMcpWorkspaceAccessParams struct {
 	// SuperAdmin As a connection carrying the caller's superadmin rights, in every workspace of the instance.
 	SuperAdmin *bool `form:"super_admin,omitempty" json:"super_admin,omitempty"`
+
+	// Admin As a connection carrying the caller's workspace admin rights, which decide whether the deploy rules hold an admin member. The role's MCP setting applies either way.
+	Admin *bool `form:"admin,omitempty" json:"admin,omitempty"`
 
 	// WithCounts Count the scripts and flows offered as tools.
 	WithCounts *bool `form:"with_counts,omitempty" json:"with_counts,omitempty"`
@@ -43096,6 +43109,22 @@ func NewListMcpWorkspaceAccessRequest(server string, params *ListMcpWorkspaceAcc
 		if params.SuperAdmin != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "super_admin", runtime.ParamLocationQuery, *params.SuperAdmin); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Admin != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "admin", runtime.ParamLocationQuery, *params.Admin); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
