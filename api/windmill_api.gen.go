@@ -118,6 +118,12 @@ const (
 	Table AclTargetTableKind = "table"
 )
 
+// Defines values for AppIconKind.
+const (
+	Image  AppIconKind = "image"
+	Lucide AppIconKind = "lucide"
+)
+
 // Defines values for AppWithLastVersionExecutionMode.
 const (
 	AppWithLastVersionExecutionModeAnonymous AppWithLastVersionExecutionMode = "anonymous"
@@ -2253,6 +2259,28 @@ type AppHistory struct {
 	Version       int        `json:"version"`
 }
 
+// AppIcon The icon an app's author picks: a Lucide icon on a color, or an uploaded image.
+// An image carries `src` where the image itself is sent or read whole (create, update,
+// the full get) and `hash` where it is not (the app list, the lite get): the image is
+// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
+// set the image the app stores under it: setting a Lucide icon keeps the stored image,
+// and removing the icon (`null`) deletes it.
+type AppIcon struct {
+	// Color Background color, `#rrggbb`.
+	Color *string     `json:"color,omitempty"`
+	Hash  *string     `json:"hash,omitempty"`
+	Kind  AppIconKind `json:"kind"`
+
+	// Name Lucide icon name, kebab-case.
+	Name *string `json:"name,omitempty"`
+
+	// Src Base64 PNG, JPEG or WebP data URL, up to 64 KB.
+	Src *string `json:"src,omitempty"`
+}
+
+// AppIconKind defines model for AppIcon.Kind.
+type AppIconKind string
+
 // AppWithLastVersion defines model for AppWithLastVersion.
 type AppWithLastVersion struct {
 	BundleSecret  *string                         `json:"bundle_secret,omitempty"`
@@ -2261,15 +2289,23 @@ type AppWithLastVersion struct {
 	CustomPath    *string                         `json:"custom_path,omitempty"`
 	ExecutionMode AppWithLastVersionExecutionMode `json:"execution_mode"`
 	ExtraPerms    map[string]bool                 `json:"extra_perms"`
-	Id            int                             `json:"id"`
-	Labels        *[]string                       `json:"labels,omitempty"`
-	Path          string                          `json:"path"`
-	Policy        Policy                          `json:"policy"`
-	RawApp        bool                            `json:"raw_app"`
-	Summary       string                          `json:"summary"`
-	Value         interface{}                     `json:"value"`
-	Versions      []int                           `json:"versions"`
-	WorkspaceId   string                          `json:"workspace_id"`
+
+	// Icon The icon an app's author picks: a Lucide icon on a color, or an uploaded image.
+	// An image carries `src` where the image itself is sent or read whole (create, update,
+	// the full get) and `hash` where it is not (the app list, the lite get): the image is
+	// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
+	// set the image the app stores under it: setting a Lucide icon keeps the stored image,
+	// and removing the icon (`null`) deletes it.
+	Icon        *AppIcon    `json:"icon,omitempty"`
+	Id          int         `json:"id"`
+	Labels      *[]string   `json:"labels,omitempty"`
+	Path        string      `json:"path"`
+	Policy      Policy      `json:"policy"`
+	RawApp      bool        `json:"raw_app"`
+	Summary     string      `json:"summary"`
+	Value       interface{} `json:"value"`
+	Versions    []int       `json:"versions"`
+	WorkspaceId string      `json:"workspace_id"`
 }
 
 // AppWithLastVersionExecutionMode defines model for AppWithLastVersion.ExecutionMode.
@@ -4234,6 +4270,14 @@ type EmbedTokenResponse struct {
 	// Expiration Expiration of the embed token.
 	Expiration *time.Time `json:"expiration"`
 
+	// Icon The icon an app's author picks: a Lucide icon on a color, or an uploaded image.
+	// An image carries `src` where the image itself is sent or read whole (create, update,
+	// the full get) and `hash` where it is not (the app list, the lite get): the image is
+	// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
+	// set the image the app stores under it: setting a Lucide icon keeps the stored image,
+	// and removing the icon (`null`) deletes it.
+	Icon *AppIcon `json:"icon,omitempty"`
+
 	// RawApp Raw apps render single-iframe and skip the opaque-viewer indirection and the embed token entirely. A sandboxed one may still carry a token here: the viewer-scoped frontend SDK token, which is a different credential from the low-code embed token.
 	RawApp bool `json:"raw_app"`
 
@@ -5836,7 +5880,15 @@ type ListableApp struct {
 	EditedAt      time.Time                `json:"edited_at"`
 	ExecutionMode ListableAppExecutionMode `json:"execution_mode"`
 	ExtraPerms    map[string]bool          `json:"extra_perms"`
-	Id            int                      `json:"id"`
+
+	// Icon The icon an app's author picks: a Lucide icon on a color, or an uploaded image.
+	// An image carries `src` where the image itself is sent or read whole (create, update,
+	// the full get) and `hash` where it is not (the app list, the lite get): the image is
+	// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
+	// set the image the app stores under it: setting a Lucide icon keeps the stored image,
+	// and removing the icon (`null`) deletes it.
+	Icon *AppIcon `json:"icon,omitempty"`
+	Id   int      `json:"id"`
 
 	// InheritedLabels Labels inherited from the parent folder, computed at read time. Read-only — edit them on the folder.
 	InheritedLabels *[]string `json:"inherited_labels,omitempty"`
@@ -7908,7 +7960,7 @@ type RuleBypasserUsers = []string
 
 // RunnableItem A row in the merged runnables listing. `type` is the discriminator;
 // kind-specific fields (hash/language/kind for scripts, execution_mode/
-// version for apps, agent_memory/ws_specific for agents) are present only
+// version/icon for apps, agent_memory/ws_specific for agents) are present only
 // for that kind. An agent is an `ai_agent` resource whose description is
 // reported as `summary`. `edited_at` is the unified last-updated time (a
 // script's created_at, a flow/app/agent's edit time).
@@ -7929,7 +7981,15 @@ type RunnableItem struct {
 	HasDeployErrors  *bool                     `json:"has_deploy_errors,omitempty"`
 
 	// Hash script version hash as a 16-char hex string
-	Hash                *string          `json:"hash,omitempty"`
+	Hash *string `json:"hash,omitempty"`
+
+	// Icon The icon an app's author picks: a Lucide icon on a color, or an uploaded image.
+	// An image carries `src` where the image itself is sent or read whole (create, update,
+	// the full get) and `hash` where it is not (the app list, the lite get): the image is
+	// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
+	// set the image the app stores under it: setting a Lucide icon keeps the stored image,
+	// and removing the icon (`null`) deletes it.
+	Icon                *AppIcon         `json:"icon,omitempty"`
 	Id                  *int64           `json:"id,omitempty"`
 	InheritedLabels     *[]string        `json:"inherited_labels,omitempty"`
 	IsDraft             *bool            `json:"is_draft,omitempty"`
@@ -11485,11 +11545,19 @@ type TestAmqpConnectionJSONBody struct {
 
 // CreateAppJSONBody defines parameters for CreateApp.
 type CreateAppJSONBody struct {
-	CustomPath        *string   `json:"custom_path,omitempty"`
-	DeploymentMessage *string   `json:"deployment_message,omitempty"`
-	Labels            *[]string `json:"labels,omitempty"`
-	Path              string    `json:"path"`
-	Policy            Policy    `json:"policy"`
+	CustomPath        *string `json:"custom_path,omitempty"`
+	DeploymentMessage *string `json:"deployment_message,omitempty"`
+
+	// Icon The icon an app's author picks: a Lucide icon on a color, or an uploaded image.
+	// An image carries `src` where the image itself is sent or read whole (create, update,
+	// the full get) and `hash` where it is not (the app list, the lite get): the image is
+	// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
+	// set the image the app stores under it: setting a Lucide icon keeps the stored image,
+	// and removing the icon (`null`) deletes it.
+	Icon   *AppIcon  `json:"icon,omitempty"`
+	Labels *[]string `json:"labels,omitempty"`
+	Path   string    `json:"path"`
+	Policy Policy    `json:"policy"`
 
 	// PreserveOnBehalfOf When true and the caller is a member of the 'wm_deployers' group, preserves the original on_behalf_of value in the policy instead of overwriting it.
 	PreserveOnBehalfOf *bool `json:"preserve_on_behalf_of,omitempty"`
@@ -11503,11 +11571,19 @@ type CreateAppJSONBody struct {
 // CreateAppRawMultipartBody defines parameters for CreateAppRaw.
 type CreateAppRawMultipartBody struct {
 	App *struct {
-		CustomPath        *string   `json:"custom_path,omitempty"`
-		DeploymentMessage *string   `json:"deployment_message,omitempty"`
-		Labels            *[]string `json:"labels,omitempty"`
-		Path              string    `json:"path"`
-		Policy            Policy    `json:"policy"`
+		CustomPath        *string `json:"custom_path,omitempty"`
+		DeploymentMessage *string `json:"deployment_message,omitempty"`
+
+		// Icon The icon an app's author picks: a Lucide icon on a color, or an uploaded image.
+		// An image carries `src` where the image itself is sent or read whole (create, update,
+		// the full get) and `hash` where it is not (the app list, the lite get): the image is
+		// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
+		// set the image the app stores under it: setting a Lucide icon keeps the stored image,
+		// and removing the icon (`null`) deletes it.
+		Icon   *AppIcon  `json:"icon,omitempty"`
+		Labels *[]string `json:"labels,omitempty"`
+		Path   string    `json:"path"`
+		Policy Policy    `json:"policy"`
 
 		// PreserveOnBehalfOf When true and the caller is a member of the 'wm_deployers' group, preserves the original on_behalf_of value in the policy instead of overwriting it.
 		PreserveOnBehalfOf *bool `json:"preserve_on_behalf_of,omitempty"`
@@ -11523,11 +11599,19 @@ type CreateAppRawMultipartBody struct {
 
 // CreateAppRawSourceJSONBody defines parameters for CreateAppRawSource.
 type CreateAppRawSourceJSONBody struct {
-	CustomPath        *string   `json:"custom_path,omitempty"`
-	DeploymentMessage *string   `json:"deployment_message,omitempty"`
-	Labels            *[]string `json:"labels,omitempty"`
-	Path              string    `json:"path"`
-	Policy            Policy    `json:"policy"`
+	CustomPath        *string `json:"custom_path,omitempty"`
+	DeploymentMessage *string `json:"deployment_message,omitempty"`
+
+	// Icon The icon an app's author picks: a Lucide icon on a color, or an uploaded image.
+	// An image carries `src` where the image itself is sent or read whole (create, update,
+	// the full get) and `hash` where it is not (the app list, the lite get): the image is
+	// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
+	// set the image the app stores under it: setting a Lucide icon keeps the stored image,
+	// and removing the icon (`null`) deletes it.
+	Icon   *AppIcon  `json:"icon,omitempty"`
+	Labels *[]string `json:"labels,omitempty"`
+	Path   string    `json:"path"`
+	Policy Policy    `json:"policy"`
 
 	// PreserveOnBehalfOf When true and the caller is a member of the 'wm_deployers' group, preserves the original on_behalf_of value in the policy instead of overwriting it.
 	PreserveOnBehalfOf *bool `json:"preserve_on_behalf_of,omitempty"`
@@ -11575,6 +11659,11 @@ type GetAppHistoryByPathParams struct {
 // UpdateAppHistoryJSONBody defines parameters for UpdateAppHistory.
 type UpdateAppHistoryJSONBody struct {
 	DeploymentMsg *string `json:"deployment_msg,omitempty"`
+}
+
+// GetAppIconParams defines parameters for GetAppIcon.
+type GetAppIconParams struct {
+	V *string `form:"v,omitempty" json:"v,omitempty"`
 }
 
 // ListAppsParams defines parameters for ListApps.
@@ -11641,9 +11730,12 @@ type UpdateAppJSONBody struct {
 
 	// ExecutionMode Changes who may open the app and leaves the rest of the deployed policy, its run-as user included, as it is. Applied under the same lock as a deploy, so neither overwrites the other. Cannot be sent with `policy`, which states its own mode. When the app runs as another user, refused to a caller who is neither an admin nor in 'wm_deployers', and to an operator with builder rights even in 'wm_deployers'; they change the mode by deploying.
 	ExecutionMode *UpdateAppJSONBodyExecutionMode `json:"execution_mode,omitempty"`
-	Labels        *[]string                       `json:"labels,omitempty"`
-	Path          *string                         `json:"path,omitempty"`
-	Policy        *Policy                         `json:"policy,omitempty"`
+
+	// Icon Absent keeps the icon; null removes it.
+	Icon   *AppIcon  `json:"icon"`
+	Labels *[]string `json:"labels,omitempty"`
+	Path   *string   `json:"path,omitempty"`
+	Policy *Policy   `json:"policy,omitempty"`
 
 	// PreserveOnBehalfOf When true and the caller is a member of the 'wm_deployers' group, preserves the original on_behalf_of value in the policy instead of overwriting it.
 	PreserveOnBehalfOf *bool `json:"preserve_on_behalf_of,omitempty"`
@@ -11661,12 +11753,15 @@ type UpdateAppJSONBodyExecutionMode string
 type UpdateAppRawMultipartBody struct {
 	App *struct {
 		// AllowKindChange When true, this deploy may switch the app between low-code and raw. Without it, deploying a value to an app of the other kind is refused so an app is never converted by accident.
-		AllowKindChange   *bool     `json:"allow_kind_change,omitempty"`
-		CustomPath        *string   `json:"custom_path,omitempty"`
-		DeploymentMessage *string   `json:"deployment_message,omitempty"`
-		Labels            *[]string `json:"labels,omitempty"`
-		Path              *string   `json:"path,omitempty"`
-		Policy            *Policy   `json:"policy,omitempty"`
+		AllowKindChange   *bool   `json:"allow_kind_change,omitempty"`
+		CustomPath        *string `json:"custom_path,omitempty"`
+		DeploymentMessage *string `json:"deployment_message,omitempty"`
+
+		// Icon Absent keeps the icon; null removes it.
+		Icon   *AppIcon  `json:"icon"`
+		Labels *[]string `json:"labels,omitempty"`
+		Path   *string   `json:"path,omitempty"`
+		Policy *Policy   `json:"policy,omitempty"`
 
 		// PreserveOnBehalfOf When true and the caller is a member of the 'wm_deployers' group, preserves the original on_behalf_of value in the policy instead of overwriting it.
 		PreserveOnBehalfOf *bool `json:"preserve_on_behalf_of,omitempty"`
@@ -11683,12 +11778,15 @@ type UpdateAppRawMultipartBody struct {
 // UpdateAppRawSourceJSONBody defines parameters for UpdateAppRawSource.
 type UpdateAppRawSourceJSONBody struct {
 	// AllowKindChange When true, this deploy may switch the app between low-code and raw. Without it, deploying a value to an app of the other kind is refused so an app is never converted by accident.
-	AllowKindChange   *bool     `json:"allow_kind_change,omitempty"`
-	CustomPath        *string   `json:"custom_path,omitempty"`
-	DeploymentMessage *string   `json:"deployment_message,omitempty"`
-	Labels            *[]string `json:"labels,omitempty"`
-	Path              *string   `json:"path,omitempty"`
-	Policy            *Policy   `json:"policy,omitempty"`
+	AllowKindChange   *bool   `json:"allow_kind_change,omitempty"`
+	CustomPath        *string `json:"custom_path,omitempty"`
+	DeploymentMessage *string `json:"deployment_message,omitempty"`
+
+	// Icon Absent keeps the icon; null removes it.
+	Icon   *AppIcon  `json:"icon"`
+	Labels *[]string `json:"labels,omitempty"`
+	Path   *string   `json:"path,omitempty"`
+	Policy *Policy   `json:"policy,omitempty"`
 
 	// PreserveOnBehalfOf When true and the caller is a member of the 'wm_deployers' group, preserves the original on_behalf_of value in the policy instead of overwriting it.
 	PreserveOnBehalfOf *bool `json:"preserve_on_behalf_of,omitempty"`
@@ -21305,6 +21403,9 @@ type ClientInterface interface {
 
 	UpdateAppHistory(ctx context.Context, workspace WorkspaceId, id PathId, version PathVersion, body UpdateAppHistoryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetAppIcon request
+	GetAppIcon(ctx context.Context, workspace WorkspaceId, path ScriptPath, params *GetAppIconParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListApps request
 	ListApps(ctx context.Context, workspace WorkspaceId, params *ListAppsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -28549,6 +28650,18 @@ func (c *Client) UpdateAppHistoryWithBody(ctx context.Context, workspace Workspa
 
 func (c *Client) UpdateAppHistory(ctx context.Context, workspace WorkspaceId, id PathId, version PathVersion, body UpdateAppHistoryJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateAppHistoryRequest(c.Server, workspace, id, version, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetAppIcon(ctx context.Context, workspace WorkspaceId, path ScriptPath, params *GetAppIconParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAppIconRequest(c.Server, workspace, path, params)
 	if err != nil {
 		return nil, err
 	}
@@ -52395,6 +52508,69 @@ func NewUpdateAppHistoryRequestWithBody(server string, workspace WorkspaceId, id
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetAppIconRequest generates requests for GetAppIcon
+func NewGetAppIconRequest(server string, workspace WorkspaceId, path ScriptPath, params *GetAppIconParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "path", runtime.ParamLocationPath, path)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/apps/icon/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.V != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "v", runtime.ParamLocationQuery, *params.V); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -100637,6 +100813,9 @@ type ClientWithResponsesInterface interface {
 
 	UpdateAppHistoryWithResponse(ctx context.Context, workspace WorkspaceId, id PathId, version PathVersion, body UpdateAppHistoryJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateAppHistoryResponse, error)
 
+	// GetAppIconWithResponse request
+	GetAppIconWithResponse(ctx context.Context, workspace WorkspaceId, path ScriptPath, params *GetAppIconParams, reqEditors ...RequestEditorFn) (*GetAppIconResponse, error)
+
 	// ListAppsWithResponse request
 	ListAppsWithResponse(ctx context.Context, workspace WorkspaceId, params *ListAppsParams, reqEditors ...RequestEditorFn) (*ListAppsResponse, error)
 
@@ -103612,15 +103791,23 @@ type GetPublicAppByCustomPathResponse struct {
 		CustomPath    *string                                  `json:"custom_path,omitempty"`
 		ExecutionMode GetPublicAppByCustomPath200ExecutionMode `json:"execution_mode"`
 		ExtraPerms    map[string]bool                          `json:"extra_perms"`
-		Id            int                                      `json:"id"`
-		Labels        *[]string                                `json:"labels,omitempty"`
-		Path          string                                   `json:"path"`
-		Policy        Policy                                   `json:"policy"`
-		RawApp        bool                                     `json:"raw_app"`
-		Summary       string                                   `json:"summary"`
-		Value         interface{}                              `json:"value"`
-		Versions      []int                                    `json:"versions"`
-		WorkspaceId   string                                   `json:"workspace_id"`
+
+		// Icon The icon an app's author picks: a Lucide icon on a color, or an uploaded image.
+		// An image carries `src` where the image itself is sent or read whole (create, update,
+		// the full get) and `hash` where it is not (the app list, the lite get): the image is
+		// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
+		// set the image the app stores under it: setting a Lucide icon keeps the stored image,
+		// and removing the icon (`null`) deletes it.
+		Icon        *AppIcon    `json:"icon,omitempty"`
+		Id          int         `json:"id"`
+		Labels      *[]string   `json:"labels,omitempty"`
+		Path        string      `json:"path"`
+		Policy      Policy      `json:"policy"`
+		RawApp      bool        `json:"raw_app"`
+		Summary     string      `json:"summary"`
+		Value       interface{} `json:"value"`
+		Versions    []int       `json:"versions"`
+		WorkspaceId string      `json:"workspace_id"`
 	}
 }
 type GetPublicAppByCustomPath200ExecutionMode string
@@ -109987,10 +110174,18 @@ type GetAppByPathResponse struct {
 		DraftSavedAt  *time.Time                   `json:"draft_saved_at,omitempty"`
 		ExecutionMode GetAppByPath200ExecutionMode `json:"execution_mode"`
 		ExtraPerms    map[string]bool              `json:"extra_perms"`
-		Id            int                          `json:"id"`
-		IsDraft       bool                         `json:"is_draft"`
-		Labels        *[]string                    `json:"labels,omitempty"`
-		NoDeployed    *bool                        `json:"no_deployed,omitempty"`
+
+		// Icon The icon an app's author picks: a Lucide icon on a color, or an uploaded image.
+		// An image carries `src` where the image itself is sent or read whole (create, update,
+		// the full get) and `hash` where it is not (the app list, the lite get): the image is
+		// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
+		// set the image the app stores under it: setting a Lucide icon keeps the stored image,
+		// and removing the icon (`null`) deletes it.
+		Icon       *AppIcon  `json:"icon,omitempty"`
+		Id         int       `json:"id"`
+		IsDraft    bool      `json:"is_draft"`
+		Labels     *[]string `json:"labels,omitempty"`
+		NoDeployed *bool     `json:"no_deployed,omitempty"`
 
 		// OtherDraftsUsers Other workspace users (and the legacy NULL-email row, if any)
 		// with a saved draft at the same path. Populated only on the
@@ -110136,6 +110331,27 @@ func (r UpdateAppHistoryResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r UpdateAppHistoryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetAppIconResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAppIconResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAppIconResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -131009,6 +131225,15 @@ func (c *ClientWithResponses) UpdateAppHistoryWithResponse(ctx context.Context, 
 	return ParseUpdateAppHistoryResponse(rsp)
 }
 
+// GetAppIconWithResponse request returning *GetAppIconResponse
+func (c *ClientWithResponses) GetAppIconWithResponse(ctx context.Context, workspace WorkspaceId, path ScriptPath, params *GetAppIconParams, reqEditors ...RequestEditorFn) (*GetAppIconResponse, error) {
+	rsp, err := c.GetAppIcon(ctx, workspace, path, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAppIconResponse(rsp)
+}
+
 // ListAppsWithResponse request returning *ListAppsResponse
 func (c *ClientWithResponses) ListAppsWithResponse(ctx context.Context, workspace WorkspaceId, params *ListAppsParams, reqEditors ...RequestEditorFn) (*ListAppsResponse, error) {
 	rsp, err := c.ListApps(ctx, workspace, params, reqEditors...)
@@ -139961,15 +140186,23 @@ func ParseGetPublicAppByCustomPathResponse(rsp *http.Response) (*GetPublicAppByC
 			CustomPath    *string                                  `json:"custom_path,omitempty"`
 			ExecutionMode GetPublicAppByCustomPath200ExecutionMode `json:"execution_mode"`
 			ExtraPerms    map[string]bool                          `json:"extra_perms"`
-			Id            int                                      `json:"id"`
-			Labels        *[]string                                `json:"labels,omitempty"`
-			Path          string                                   `json:"path"`
-			Policy        Policy                                   `json:"policy"`
-			RawApp        bool                                     `json:"raw_app"`
-			Summary       string                                   `json:"summary"`
-			Value         interface{}                              `json:"value"`
-			Versions      []int                                    `json:"versions"`
-			WorkspaceId   string                                   `json:"workspace_id"`
+
+			// Icon The icon an app's author picks: a Lucide icon on a color, or an uploaded image.
+			// An image carries `src` where the image itself is sent or read whole (create, update,
+			// the full get) and `hash` where it is not (the app list, the lite get): the image is
+			// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
+			// set the image the app stores under it: setting a Lucide icon keeps the stored image,
+			// and removing the icon (`null`) deletes it.
+			Icon        *AppIcon    `json:"icon,omitempty"`
+			Id          int         `json:"id"`
+			Labels      *[]string   `json:"labels,omitempty"`
+			Path        string      `json:"path"`
+			Policy      Policy      `json:"policy"`
+			RawApp      bool        `json:"raw_app"`
+			Summary     string      `json:"summary"`
+			Value       interface{} `json:"value"`
+			Versions    []int       `json:"versions"`
+			WorkspaceId string      `json:"workspace_id"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -146498,10 +146731,18 @@ func ParseGetAppByPathResponse(rsp *http.Response) (*GetAppByPathResponse, error
 			DraftSavedAt  *time.Time                   `json:"draft_saved_at,omitempty"`
 			ExecutionMode GetAppByPath200ExecutionMode `json:"execution_mode"`
 			ExtraPerms    map[string]bool              `json:"extra_perms"`
-			Id            int                          `json:"id"`
-			IsDraft       bool                         `json:"is_draft"`
-			Labels        *[]string                    `json:"labels,omitempty"`
-			NoDeployed    *bool                        `json:"no_deployed,omitempty"`
+
+			// Icon The icon an app's author picks: a Lucide icon on a color, or an uploaded image.
+			// An image carries `src` where the image itself is sent or read whole (create, update,
+			// the full get) and `hash` where it is not (the app list, the lite get): the image is
+			// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
+			// set the image the app stores under it: setting a Lucide icon keeps the stored image,
+			// and removing the icon (`null`) deletes it.
+			Icon       *AppIcon  `json:"icon,omitempty"`
+			Id         int       `json:"id"`
+			IsDraft    bool      `json:"is_draft"`
+			Labels     *[]string `json:"labels,omitempty"`
+			NoDeployed *bool     `json:"no_deployed,omitempty"`
 
 			// OtherDraftsUsers Other workspace users (and the legacy NULL-email row, if any)
 			// with a saved draft at the same path. Populated only on the
@@ -146639,6 +146880,22 @@ func ParseUpdateAppHistoryResponse(rsp *http.Response) (*UpdateAppHistoryRespons
 	}
 
 	response := &UpdateAppHistoryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetAppIconResponse parses an HTTP response from a GetAppIconWithResponse call
+func ParseGetAppIconResponse(rsp *http.Response) (*GetAppIconResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAppIconResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
