@@ -8961,6 +8961,9 @@ type UserSource struct {
 	// Group The instance group name (when source is 'instance_group')
 	Group *string `json:"group,omitempty"`
 
+	// SelfJoined False when another person added the user (source is 'manual'); apps then render isolated for them unless they are an admin of the workspace or the app's author
+	SelfJoined *bool `json:"self_joined,omitempty"`
+
 	// Source How the user was added to the workspace
 	Source UserSourceSource `json:"source"`
 }
@@ -10570,7 +10573,7 @@ type ListAutoscalingEventsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -11042,7 +11045,7 @@ type ListUsersAsSuperAdminParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// ActiveOnly filter only active users
@@ -11112,7 +11115,7 @@ type ListTokensParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -11330,7 +11333,7 @@ type ListEvalCasesParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -11446,7 +11449,7 @@ type ListAmqpTriggersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Path filter by path
@@ -11565,7 +11568,7 @@ type GetAppHistoryByPathParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -11579,7 +11582,7 @@ type ListAppsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// OrderDesc order by desc order (default true)
@@ -11959,7 +11962,7 @@ type ListAuditLogsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Before filter on started before (inclusive) timestamp
@@ -12016,7 +12019,7 @@ type ListAzureTriggersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Path filter by exact path
@@ -12051,7 +12054,7 @@ type ListCapturesParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -12148,7 +12151,7 @@ type ListExtendedJobsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// JobTriggerKindParam filter by trigger kind. Supports comma-separated list (e.g. 'schedule,webhook') and negation by prefixing all values with '!' (e.g. '!schedule,!webhook')
@@ -12302,7 +12305,7 @@ type ListEmailTriggersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Path filter by path
@@ -12369,7 +12372,7 @@ type ListFlowConversationsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// FlowPath filter conversations by flow path
@@ -12396,7 +12399,7 @@ type ListConversationMessagesParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// AfterSeq Message sequence cursor to fetch only the messages after that cursor
@@ -12471,7 +12474,7 @@ type GetFlowHistoryParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -12485,7 +12488,7 @@ type ListFlowsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// OrderDesc order by desc order (default true)
@@ -12612,7 +12615,7 @@ type ListFoldersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -12621,7 +12624,7 @@ type ListFolderNamesParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// OnlyMemberOf only list the folders the user is member of (default false)
@@ -12650,7 +12653,7 @@ type GetFolderPermissionHistoryParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -12665,7 +12668,7 @@ type ListGcpTriggersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Path filter by path
@@ -12784,7 +12787,7 @@ type ListGroupsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -12809,7 +12812,7 @@ type GetGroupPermissionHistoryParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -12827,7 +12830,7 @@ type ListHttpTriggersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Path filter by path
@@ -13030,7 +13033,7 @@ type GetInputHistoryParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Args filter on jobs containing those args as a json subset (@> in postgres)
@@ -13046,7 +13049,7 @@ type ListInputsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -13337,7 +13340,7 @@ type ExportCompletedJobsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -13403,7 +13406,7 @@ type ListCompletedJobsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// IsSkipped is the job skipped
@@ -13550,7 +13553,7 @@ type ListJobsParams struct {
 	// AllowWildcards allow wildcards (*) in the filter of label, tag, worker
 	AllowWildcards *AllowWildcards `form:"allow_wildcards,omitempty" json:"allow_wildcards,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// JobTriggerKindParam filter by trigger kind. Supports comma-separated list (e.g. 'schedule,webhook') and negation by prefixing all values with '!' (e.g. '!schedule,!webhook')
@@ -13673,7 +13676,7 @@ type ListFilteredJobsUuidsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// IsSkipped is the job skipped
@@ -13733,7 +13736,7 @@ type ExportQueuedJobsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -13808,7 +13811,7 @@ type ListQueueParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// AllWorkspaces get jobs from all workspaces (only valid if request come from the `admins` workspace)
@@ -13883,7 +13886,7 @@ type ListFilteredQueueUuidsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage        *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 	ConcurrencyKey *string  `form:"concurrency_key,omitempty" json:"concurrency_key,omitempty"`
 
@@ -14764,7 +14767,7 @@ type ListKafkaTriggersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Path filter by path
@@ -14808,7 +14811,7 @@ type ListMqttTriggersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Path filter by path
@@ -14910,7 +14913,7 @@ type ListNativeTriggersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Path filter by script path
@@ -14946,7 +14949,7 @@ type ListNatsTriggersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Path filter by path
@@ -15069,7 +15072,7 @@ type ListPostgresTriggersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Path filter by path
@@ -15107,7 +15110,7 @@ type ListRawAppsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// OrderDesc order by desc order (default true)
@@ -15187,7 +15190,7 @@ type ListResourceParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// ResourceType resource_types to list from, separated by ',',
@@ -15285,7 +15288,7 @@ type ListRunnablesParams struct {
 	// SearchAnyOrder when true, each search term must appear anywhere in "summary (path)", in any order, rather than in the order given, and terms are split on anything but letters, digits and apostrophes in any script, not only ASCII ones.
 	SearchAnyOrder *bool `form:"search_any_order,omitempty" json:"search_any_order,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Cursor opaque keyset cursor from a previous page's next_cursor
@@ -15309,7 +15312,7 @@ type ListSchedulesParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Args filter on jobs containing those args as a json subset (@> in postgres)
@@ -15350,7 +15353,7 @@ type ListSchedulesWithJobsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -15436,7 +15439,7 @@ type GetScriptHistoryByPathParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
@@ -15450,7 +15453,7 @@ type ListScriptsParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// OrderDesc order by desc order (default true)
@@ -15611,7 +15614,7 @@ type ListSqsTriggersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Path filter by path
@@ -15673,7 +15676,7 @@ type ListTriggerHistoryParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// TriggerKind 'schedule' or a trigger type (http, kafka, ...)
@@ -15755,7 +15758,7 @@ type ListVariableParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Label Filter by label
@@ -15789,7 +15792,7 @@ type ListWebsocketTriggersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// Path filter by path
@@ -16382,7 +16385,7 @@ type ListWorkersParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 
 	// PingSince number of seconds the worker must have had a last ping more recent of (default to 300)
@@ -16437,7 +16440,7 @@ type ListWorkspacesAsSuperAdminParams struct {
 	// Page which page to return (start at 1, default 1)
 	Page *Page `form:"page,omitempty" json:"page,omitempty"`
 
-	// PerPage number of items to return for a given page (default 30, max 100)
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
