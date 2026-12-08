@@ -14051,7 +14051,7 @@ type RestartFlowAtStepParams struct {
 	// ParentJob The parent job that is at the origin and responsible for the execution of this script if any
 	ParentJob *ParentJob `form:"parent_job,omitempty" json:"parent_job,omitempty"`
 
-	// Tag Override the tag to use
+	// Tag Override the tag to use. A token scoped to specific runnables cannot set it on a run route.
 	Tag *WorkerTag `form:"tag,omitempty" json:"tag,omitempty"`
 
 	// JobId The job id to assign to the created job. if missing, job is chosen randomly using the ULID scheme. If a job id already exists in the queue or as a completed job, the request to create one will fail (Bad Request)
@@ -14061,7 +14061,7 @@ type RestartFlowAtStepParams struct {
 	// Header's key lowercased and '-'' replaced to '_' such that 'Content-Type' becomes the 'content_type' arg key
 	IncludeHeader *IncludeHeader `form:"include_header,omitempty" json:"include_header,omitempty"`
 
-	// InvisibleToOwner make the run invisible to the the flow owner (default false)
+	// InvisibleToOwner make the restarted run invisible to the flow owner (a restarted flow preview keeps it as sent). A restart runs as its caller; for a deployed flow, a restart of one deployed visible to its runner only is invisible to its owner whatever this says, and a token scoped to specific runnables cannot set another value than the deployed one
 	InvisibleToOwner *bool `form:"invisible_to_owner,omitempty" json:"invisible_to_owner,omitempty"`
 }
 
@@ -14130,7 +14130,7 @@ type RunFlowByPathParams struct {
 	// ParentJob The parent job that is at the origin and responsible for the execution of this script if any
 	ParentJob *ParentJob `form:"parent_job,omitempty" json:"parent_job,omitempty"`
 
-	// Tag Override the tag to use
+	// Tag Override the tag to use. A token scoped to specific runnables cannot set it on a run route.
 	Tag *WorkerTag `form:"tag,omitempty" json:"tag,omitempty"`
 
 	// JobId The job id to assign to the created job. if missing, job is chosen randomly using the ULID scheme. If a job id already exists in the queue or as a completed job, the request to create one will fail (Bad Request)
@@ -14140,7 +14140,7 @@ type RunFlowByPathParams struct {
 	// Header's key lowercased and '-'' replaced to '_' such that 'Content-Type' becomes the 'content_type' arg key
 	IncludeHeader *IncludeHeader `form:"include_header,omitempty" json:"include_header,omitempty"`
 
-	// InvisibleToOwner make the run invisible to the the flow owner (default false)
+	// InvisibleToOwner make the run invisible to the flow owner. For a deployed flow, a run of one deployed visible to its runner only is invisible to its owner whatever this says, and a run executing as the on-behalf-of identity rather than the caller ignores it; a token scoped to specific runnables cannot set another value than the deployed one
 	InvisibleToOwner *bool `form:"invisible_to_owner,omitempty" json:"invisible_to_owner,omitempty"`
 
 	// MemoryId Memory id for the flow's AI agent steps. A uuid is used as is; any other string is hashed within the workspace and flow, so the same string always names the same memory of that flow.
@@ -14195,7 +14195,7 @@ type RunFlowByVersionParams struct {
 	// ParentJob The parent job that is at the origin and responsible for the execution of this script if any
 	ParentJob *ParentJob `form:"parent_job,omitempty" json:"parent_job,omitempty"`
 
-	// Tag Override the tag to use
+	// Tag Override the tag to use. A token scoped to specific runnables cannot set it on a run route.
 	Tag *WorkerTag `form:"tag,omitempty" json:"tag,omitempty"`
 
 	// JobId The job id to assign to the created job. if missing, job is chosen randomly using the ULID scheme. If a job id already exists in the queue or as a completed job, the request to create one will fail (Bad Request)
@@ -14205,7 +14205,7 @@ type RunFlowByVersionParams struct {
 	// Header's key lowercased and '-'' replaced to '_' such that 'Content-Type' becomes the 'content_type' arg key
 	IncludeHeader *IncludeHeader `form:"include_header,omitempty" json:"include_header,omitempty"`
 
-	// InvisibleToOwner make the run invisible to the the flow owner (default false)
+	// InvisibleToOwner make the run invisible to the flow owner. For a deployed flow, a run of one deployed visible to its runner only is invisible to its owner whatever this says, and a run executing as the on-behalf-of identity rather than the caller ignores it; a token scoped to specific runnables cannot set another value than the deployed one
 	InvisibleToOwner *bool `form:"invisible_to_owner,omitempty" json:"invisible_to_owner,omitempty"`
 
 	// MemoryId Memory id for the flow's AI agent steps. A uuid is used as is; any other string is hashed within the workspace and flow, so the same string always names the same memory of that flow.
@@ -14232,10 +14232,10 @@ type RunScriptByHashParams struct {
 	// ParentJob The parent job that is at the origin and responsible for the execution of this script if any
 	ParentJob *ParentJob `form:"parent_job,omitempty" json:"parent_job,omitempty"`
 
-	// Tag Override the tag to use
+	// Tag Override the tag to use. A token scoped to specific runnables cannot set it on a run route.
 	Tag *WorkerTag `form:"tag,omitempty" json:"tag,omitempty"`
 
-	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl
+	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl. A token scoped to specific runnables cannot set it, and it is ignored for a runnable that runs as its deployed on-behalf-of identity rather than the caller.
 	CacheTtl *CacheTtl `form:"cache_ttl,omitempty" json:"cache_ttl,omitempty"`
 
 	// JobId The job id to assign to the created job. if missing, job is chosen randomly using the ULID scheme. If a job id already exists in the queue or as a completed job, the request to create one will fail (Bad Request)
@@ -14248,7 +14248,7 @@ type RunScriptByHashParams struct {
 	// Header's key lowercased and '-'' replaced to '_' such that 'Content-Type' becomes the 'content_type' arg key
 	IncludeHeader *IncludeHeader `form:"include_header,omitempty" json:"include_header,omitempty"`
 
-	// InvisibleToOwner make the run invisible to the the script owner (default false)
+	// InvisibleToOwner make the run invisible to the script owner. For a deployed script, a run of one deployed visible to its runner only is invisible to its owner whatever this says, and a run executing as the on-behalf-of identity rather than the caller ignores it; a token scoped to specific runnables cannot set another value than the deployed one
 	InvisibleToOwner *bool `form:"invisible_to_owner,omitempty" json:"invisible_to_owner,omitempty"`
 }
 
@@ -14266,10 +14266,10 @@ type RunScriptByPathParams struct {
 	// ParentJob The parent job that is at the origin and responsible for the execution of this script if any
 	ParentJob *ParentJob `form:"parent_job,omitempty" json:"parent_job,omitempty"`
 
-	// Tag Override the tag to use
+	// Tag Override the tag to use. A token scoped to specific runnables cannot set it on a run route.
 	Tag *WorkerTag `form:"tag,omitempty" json:"tag,omitempty"`
 
-	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl
+	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl. A token scoped to specific runnables cannot set it, and it is ignored for a runnable that runs as its deployed on-behalf-of identity rather than the caller.
 	CacheTtl *CacheTtl `form:"cache_ttl,omitempty" json:"cache_ttl,omitempty"`
 
 	// JobId The job id to assign to the created job. if missing, job is chosen randomly using the ULID scheme. If a job id already exists in the queue or as a completed job, the request to create one will fail (Bad Request)
@@ -14278,7 +14278,7 @@ type RunScriptByPathParams struct {
 	// Retry JSON-encoded retry policy (same shape as a schedule's retry) re-running the job when it fails. The returned id is the first attempt's; each retry is a job of its own, recorded as a child of the first attempt. Not supported for hub scripts, with invisible_to_owner, or for a script whose preprocessor would run.
 	Retry *RunRetry `form:"retry,omitempty" json:"retry,omitempty"`
 
-	// InvisibleToOwner make the run invisible to the the script owner (default false)
+	// InvisibleToOwner make the run invisible to the script owner. For a workspace script (not a hub script), a run of one deployed visible to its runner only is invisible to its owner whatever this says, and a run executing as the on-behalf-of identity rather than the caller ignores it; a token scoped to specific runnables cannot set another value than the deployed one
 	InvisibleToOwner *bool `form:"invisible_to_owner,omitempty" json:"invisible_to_owner,omitempty"`
 }
 
@@ -14430,10 +14430,10 @@ type RunAndStreamScriptByHashGetParams struct {
 	// ParentJob The parent job that is at the origin and responsible for the execution of this script if any
 	ParentJob *ParentJob `form:"parent_job,omitempty" json:"parent_job,omitempty"`
 
-	// Tag Override the tag to use
+	// Tag Override the tag to use. A token scoped to specific runnables cannot set it on a run route.
 	Tag *WorkerTag `form:"tag,omitempty" json:"tag,omitempty"`
 
-	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl
+	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl. A token scoped to specific runnables cannot set it, and it is ignored for a runnable that runs as its deployed on-behalf-of identity rather than the caller.
 	CacheTtl *CacheTtl `form:"cache_ttl,omitempty" json:"cache_ttl,omitempty"`
 
 	// JobId The job id to assign to the created job. if missing, job is chosen randomly using the ULID scheme. If a job id already exists in the queue or as a completed job, the request to create one will fail (Bad Request)
@@ -14462,10 +14462,10 @@ type RunAndStreamScriptByHashParams struct {
 	// ParentJob The parent job that is at the origin and responsible for the execution of this script if any
 	ParentJob *ParentJob `form:"parent_job,omitempty" json:"parent_job,omitempty"`
 
-	// Tag Override the tag to use
+	// Tag Override the tag to use. A token scoped to specific runnables cannot set it on a run route.
 	Tag *WorkerTag `form:"tag,omitempty" json:"tag,omitempty"`
 
-	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl
+	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl. A token scoped to specific runnables cannot set it, and it is ignored for a runnable that runs as its deployed on-behalf-of identity rather than the caller.
 	CacheTtl *CacheTtl `form:"cache_ttl,omitempty" json:"cache_ttl,omitempty"`
 
 	// JobId The job id to assign to the created job. if missing, job is chosen randomly using the ULID scheme. If a job id already exists in the queue or as a completed job, the request to create one will fail (Bad Request)
@@ -14490,10 +14490,10 @@ type RunAndStreamScriptByPathGetParams struct {
 	// ParentJob The parent job that is at the origin and responsible for the execution of this script if any
 	ParentJob *ParentJob `form:"parent_job,omitempty" json:"parent_job,omitempty"`
 
-	// Tag Override the tag to use
+	// Tag Override the tag to use. A token scoped to specific runnables cannot set it on a run route.
 	Tag *WorkerTag `form:"tag,omitempty" json:"tag,omitempty"`
 
-	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl
+	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl. A token scoped to specific runnables cannot set it, and it is ignored for a runnable that runs as its deployed on-behalf-of identity rather than the caller.
 	CacheTtl *CacheTtl `form:"cache_ttl,omitempty" json:"cache_ttl,omitempty"`
 
 	// JobId The job id to assign to the created job. if missing, job is chosen randomly using the ULID scheme. If a job id already exists in the queue or as a completed job, the request to create one will fail (Bad Request)
@@ -14522,10 +14522,10 @@ type RunAndStreamScriptByPathParams struct {
 	// ParentJob The parent job that is at the origin and responsible for the execution of this script if any
 	ParentJob *ParentJob `form:"parent_job,omitempty" json:"parent_job,omitempty"`
 
-	// Tag Override the tag to use
+	// Tag Override the tag to use. A token scoped to specific runnables cannot set it on a run route.
 	Tag *WorkerTag `form:"tag,omitempty" json:"tag,omitempty"`
 
-	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl
+	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl. A token scoped to specific runnables cannot set it, and it is ignored for a runnable that runs as its deployed on-behalf-of identity rather than the caller.
 	CacheTtl *CacheTtl `form:"cache_ttl,omitempty" json:"cache_ttl,omitempty"`
 
 	// JobId The job id to assign to the created job. if missing, job is chosen randomly using the ULID scheme. If a job id already exists in the queue or as a completed job, the request to create one will fail (Bad Request)
@@ -14620,10 +14620,10 @@ type RunWaitResultScriptByPathGetParams struct {
 	// ParentJob The parent job that is at the origin and responsible for the execution of this script if any
 	ParentJob *ParentJob `form:"parent_job,omitempty" json:"parent_job,omitempty"`
 
-	// Tag Override the tag to use
+	// Tag Override the tag to use. A token scoped to specific runnables cannot set it on a run route.
 	Tag *WorkerTag `form:"tag,omitempty" json:"tag,omitempty"`
 
-	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl
+	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl. A token scoped to specific runnables cannot set it, and it is ignored for a runnable that runs as its deployed on-behalf-of identity rather than the caller.
 	CacheTtl *CacheTtl `form:"cache_ttl,omitempty" json:"cache_ttl,omitempty"`
 
 	// JobId The job id to assign to the created job. if missing, job is chosen randomly using the ULID scheme. If a job id already exists in the queue or as a completed job, the request to create one will fail (Bad Request)
@@ -14649,10 +14649,10 @@ type RunWaitResultScriptByPathParams struct {
 	// ParentJob The parent job that is at the origin and responsible for the execution of this script if any
 	ParentJob *ParentJob `form:"parent_job,omitempty" json:"parent_job,omitempty"`
 
-	// Tag Override the tag to use
+	// Tag Override the tag to use. A token scoped to specific runnables cannot set it on a run route.
 	Tag *WorkerTag `form:"tag,omitempty" json:"tag,omitempty"`
 
-	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl
+	// CacheTtl Override the cache time to live (in seconds). Can not be used to disable caching, only override with a new cache ttl. A token scoped to specific runnables cannot set it, and it is ignored for a runnable that runs as its deployed on-behalf-of identity rather than the caller.
 	CacheTtl *CacheTtl `form:"cache_ttl,omitempty" json:"cache_ttl,omitempty"`
 
 	// JobId The job id to assign to the created job. if missing, job is chosen randomly using the ULID scheme. If a job id already exists in the queue or as a completed job, the request to create one will fail (Bad Request)
