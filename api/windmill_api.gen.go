@@ -4290,7 +4290,15 @@ type EmbedTokenResponse struct {
 	// Token Scoped token for the app. For sandboxed low-code apps this is the embed token handed to the opaque iframe. For a raw app it is the viewer-scoped frontend SDK token, returned only when the app is sandboxed, its policy declares frontend_sdk_scopes, and the request carries sdk_consent=true. Absent for anonymous viewers and whenever no token is needed.
 	Token *string `json:"token"`
 
-	// ViewerEmail The caller's own email, returned alongside sdk_scopes so the viewer can key its stored "do not ask again" per person.
+	// TrustPrompt Set when the app runs with this viewer's session and the viewer did not deploy its live version: 1.905.0 its code runs, or to open it isolated.
+	TrustPrompt *struct {
+		DeployedBy string `json:"deployed_by"`
+
+		// Version The live app version; an answer is remembered per version.
+		Version int `json:"version"`
+	} `json:"trust_prompt"`
+
+	// ViewerEmail The caller's own email, returned alongside sdk_scopes and trust_prompt so the viewer can key its stored answer per person.
 	ViewerEmail *string `json:"viewer_email"`
 
 	// WorkspaceId The resolved workspace; pairs with app_path so apps at the same path in different workspaces don't share a localStorage store.
@@ -8946,18 +8954,21 @@ type UpdateInput struct {
 
 // User defines model for User.
 type User struct {
-	AddedVia         *UserSource `json:"added_via"`
-	CreatedAt        time.Time   `json:"created_at"`
-	Disabled         bool        `json:"disabled"`
-	Email            string      `json:"email"`
-	Folders          []string    `json:"folders"`
-	FoldersOwners    []string    `json:"folders_owners"`
-	FoldersRead      []string    `json:"folders_read"`
-	Groups           *[]string   `json:"groups,omitempty"`
-	IsAdmin          bool        `json:"is_admin"`
-	IsServiceAccount *bool       `json:"is_service_account,omitempty"`
-	IsSuperAdmin     bool        `json:"is_super_admin"`
-	Name             *string     `json:"name,omitempty"`
+	AddedVia      *UserSource `json:"added_via"`
+	CreatedAt     time.Time   `json:"created_at"`
+	Disabled      bool        `json:"disabled"`
+	Email         string      `json:"email"`
+	Folders       []string    `json:"folders"`
+	FoldersOwners []string    `json:"folders_owners"`
+	FoldersRead   []string    `json:"folders_read"`
+	Groups        *[]string   `json:"groups,omitempty"`
+
+	// HasInstanceAccount Set by the workspace user list and get: false when the member's email has no account on the instance, so they cannot log in until one is created (or until they first sign in through SSO). Service accounts never have one.
+	HasInstanceAccount *bool   `json:"has_instance_account,omitempty"`
+	IsAdmin            bool    `json:"is_admin"`
+	IsServiceAccount   *bool   `json:"is_service_account,omitempty"`
+	IsSuperAdmin       bool    `json:"is_super_admin"`
+	Name               *string `json:"name,omitempty"`
 
 	// NonMember True when this is a superadmin viewing a workspace they are not a member of (is_admin/role reflect the superadmin fallback, not an actual membership).
 	NonMember *bool `json:"non_member,omitempty"`
@@ -9021,7 +9032,7 @@ type UserSource struct {
 	// Group The instance group name (when source is 'instance_group')
 	Group *string `json:"group,omitempty"`
 
-	// SelfJoined False when another person added the user (source is 'manual'); apps then render isolated for them unless they are an admin of the workspace or the app's author
+	// SelfJoined False when another person added the user (source is 'manual')
 	SelfJoined *bool `json:"self_joined,omitempty"`
 
 	// Source How the user was added to the workspace
@@ -10380,6 +10391,9 @@ type CustomPath = string
 // DangerouslyRevealSecrets defines model for DangerouslyRevealSecrets.
 type DangerouslyRevealSecrets = bool
 
+// EmbedIsolate defines model for EmbedIsolate.
+type EmbedIsolate = bool
+
 // GcpProjectId defines model for GcpProjectId.
 type GcpProjectId = string
 
@@ -10586,6 +10600,9 @@ type RemoveBlacklistAgentTokenJSONBody struct {
 type GetAppEmbedTokenByCustomPathParams struct {
 	// SdkConsent Raw apps: the viewer confirmed the frontend-SDK permissions consent banner, so the viewer-scoped SDK token may actually be minted. Without it the response only advertises the declared sdk_scopes.
 	SdkConsent *SdkConsent `form:"sdk_consent,omitempty" json:"sdk_consent,omitempty"`
+
+	// Isolate The viewer declined the trust prompt: render the app isolated even where its policy would run it with the viewer's session.
+	Isolate *EmbedIsolate `form:"isolate,omitempty" json:"isolate,omitempty"`
 }
 
 // LoginTotpEnableJSONBody defines parameters for LoginTotpEnable.
@@ -11632,6 +11649,9 @@ type CreateAppRawSourceJSONBody struct {
 type GetAppEmbedTokenByPathParams struct {
 	// SdkConsent Raw apps: the viewer confirmed the frontend-SDK permissions consent banner, so the viewer-scoped SDK token may actually be minted. Without it the response only advertises the declared sdk_scopes.
 	SdkConsent *SdkConsent `form:"sdk_consent,omitempty" json:"sdk_consent,omitempty"`
+
+	// Isolate The viewer declined the trust prompt: render the app isolated even where its policy would run it with the viewer's session.
+	Isolate *EmbedIsolate `form:"isolate,omitempty" json:"isolate,omitempty"`
 }
 
 // GetAppByPathParams defines parameters for GetAppByPath.
@@ -11824,6 +11844,9 @@ type AppDownloadS3ParquetFileAsCsvParams struct {
 type GetAppEmbedTokenBySecretParams struct {
 	// SdkConsent Raw apps: the viewer confirmed the frontend-SDK permissions consent banner, so the viewer-scoped SDK token may actually be minted. Without it the response only advertises the declared sdk_scopes.
 	SdkConsent *SdkConsent `form:"sdk_consent,omitempty" json:"sdk_consent,omitempty"`
+
+	// Isolate The viewer declined the trust prompt: render the app isolated even where its policy would run it with the viewer's session.
+	Isolate *EmbedIsolate `form:"isolate,omitempty" json:"isolate,omitempty"`
 }
 
 // ExecuteComponentJSONBody defines parameters for ExecuteComponent.
@@ -40915,6 +40938,22 @@ func NewGetAppEmbedTokenByCustomPathRequest(server string, customPath CustomPath
 
 		}
 
+		if params.Isolate != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "isolate", runtime.ParamLocationQuery, *params.Isolate); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
 		queryURL.RawQuery = queryValues.Encode()
 	}
 
@@ -52061,6 +52100,22 @@ func NewGetAppEmbedTokenByPathRequest(server string, workspace WorkspaceId, path
 
 		}
 
+		if params.Isolate != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "isolate", runtime.ParamLocationQuery, *params.Isolate); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
 		queryURL.RawQuery = queryValues.Encode()
 	}
 
@@ -53382,6 +53437,22 @@ func NewGetAppEmbedTokenBySecretRequest(server string, workspace WorkspaceId, se
 		if params.SdkConsent != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "sdk_consent", runtime.ParamLocationQuery, *params.SdkConsent); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Isolate != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "isolate", runtime.ParamLocationQuery, *params.Isolate); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
