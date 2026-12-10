@@ -60,6 +60,12 @@ const (
 	AIProviderKindTypesafe     AIProviderKind = "typesafe"
 )
 
+// Defines values for AITokenUsageBucketSource.
+const (
+	AITokenUsageBucketSourceAgent AITokenUsageBucketSource = "agent"
+	AITokenUsageBucketSourceChat  AITokenUsageBucketSource = "chat"
+)
+
 // Defines values for AIWebSearchConfigProvider.
 const (
 	Deepseek AIWebSearchConfigProvider = "deepseek"
@@ -668,10 +674,10 @@ const (
 
 // Defines values for HttpStoreAuthType.
 const (
-	BearerTokenFile   HttpStoreAuthType = "BearerTokenFile"
-	ClientCertificate HttpStoreAuthType = "ClientCertificate"
-	None              HttpStoreAuthType = "None"
-	StaticHeader      HttpStoreAuthType = "StaticHeader"
+	HttpStoreAuthTypeBearerTokenFile   HttpStoreAuthType = "BearerTokenFile"
+	HttpStoreAuthTypeClientCertificate HttpStoreAuthType = "ClientCertificate"
+	HttpStoreAuthTypeNone              HttpStoreAuthType = "None"
+	HttpStoreAuthTypeStaticHeader      HttpStoreAuthType = "StaticHeader"
 )
 
 // Defines values for HttpStoreSettingsPathEncoding.
@@ -685,6 +691,13 @@ const (
 const (
 	Base64 HttpStoreSettingsReadValueEncoding = "base64"
 	Plain  HttpStoreSettingsReadValueEncoding = "plain"
+)
+
+// Defines values for HubAccess.
+const (
+	HubAccessNone  HubAccess = "none"
+	HubAccessRead  HubAccess = "read"
+	HubAccessWrite HubAccess = "write"
 )
 
 // Defines values for HubScriptKind.
@@ -1084,6 +1097,11 @@ const (
 const (
 	RestartedFromBranchChosenTypeBranch  RestartedFromBranchChosenType = "branch"
 	RestartedFromBranchChosenTypeDefault RestartedFromBranchChosenType = "default"
+)
+
+// Defines values for RoleHub0.
+const (
+	RoleHub0All RoleHub0 = "all"
 )
 
 // Defines values for RunnableItemType.
@@ -1543,12 +1561,12 @@ const (
 
 // Defines values for ListTokensAsSuperAdminParamsFlag.
 const (
-	Admin         ListTokensAsSuperAdminParamsFlag = "admin"
-	All           ListTokensAsSuperAdminParamsFlag = "all"
-	AllWorkspaces ListTokensAsSuperAdminParamsFlag = "all_workspaces"
-	NeverExpires  ListTokensAsSuperAdminParamsFlag = "never_expires"
-	Superadmin    ListTokensAsSuperAdminParamsFlag = "superadmin"
-	Unused        ListTokensAsSuperAdminParamsFlag = "unused"
+	ListTokensAsSuperAdminParamsFlagAdmin         ListTokensAsSuperAdminParamsFlag = "admin"
+	ListTokensAsSuperAdminParamsFlagAll           ListTokensAsSuperAdminParamsFlag = "all"
+	ListTokensAsSuperAdminParamsFlagAllWorkspaces ListTokensAsSuperAdminParamsFlag = "all_workspaces"
+	ListTokensAsSuperAdminParamsFlagNeverExpires  ListTokensAsSuperAdminParamsFlag = "never_expires"
+	ListTokensAsSuperAdminParamsFlagSuperadmin    ListTokensAsSuperAdminParamsFlag = "superadmin"
+	ListTokensAsSuperAdminParamsFlagUnused        ListTokensAsSuperAdminParamsFlag = "unused"
 )
 
 // Defines values for AddGranularAclsParamsKind.
@@ -1634,6 +1652,7 @@ const (
 
 // Defines values for ListAiUsageParamsGroupBy.
 const (
+	ListAiUsageParamsGroupByAgent ListAiUsageParamsGroupBy = "agent"
 	ListAiUsageParamsGroupByDay   ListAiUsageParamsGroupBy = "day"
 	ListAiUsageParamsGroupByModel ListAiUsageParamsGroupBy = "model"
 	ListAiUsageParamsGroupByUser  ListAiUsageParamsGroupBy = "user"
@@ -1643,6 +1662,12 @@ const (
 const (
 	ListAiUsageParamsScopeSelf      ListAiUsageParamsScope = "self"
 	ListAiUsageParamsScopeWorkspace ListAiUsageParamsScope = "workspace"
+)
+
+// Defines values for ListAiUsageParamsSource.
+const (
+	ListAiUsageParamsSourceAgent ListAiUsageParamsSource = "agent"
+	ListAiUsageParamsSourceChat  ListAiUsageParamsSource = "chat"
 )
 
 // Defines values for RecentScorersParamsKind.
@@ -1884,9 +1909,12 @@ type AIConfig struct {
 	ContextWindowPerModel *map[string]int `json:"context_window_per_model,omitempty"`
 
 	// CopilotDisabled Hides the Windmill AI assistant (chat, sessions, code generation, completion, fixes) from the workspace UI. Read from the workspace's own settings even when the providers served fall back to the instance config. AI agent steps and the AI sandbox in flows are unaffected.
-	CopilotDisabled *bool              `json:"copilot_disabled,omitempty"`
-	CustomPrompts   *map[string]string `json:"custom_prompts,omitempty"`
-	DefaultModel    *AIProviderModel   `json:"default_model,omitempty"`
+	CopilotDisabled *bool `json:"copilot_disabled,omitempty"`
+
+	// CustomAiReasoningLevels Response-only. The reasoning effort levels the Custom AI resource's request_overrides translates, keyed by model id or `*`; null for an entry that translates none.
+	CustomAiReasoningLevels *map[string]*[]string `json:"custom_ai_reasoning_levels,omitempty"`
+	CustomPrompts           *map[string]string    `json:"custom_prompts,omitempty"`
+	DefaultModel            *AIProviderModel      `json:"default_model,omitempty"`
 
 	// FreeTier Read-only. Present when the workspace has no AI provider of its own and is running on Windmill's free tier. Ignored on write.
 	FreeTier          *FreeTierInfo                  `json:"free_tier,omitempty"`
@@ -2004,18 +2032,24 @@ type AISessionBackupPush struct {
 
 // AITokenUsageBucket defines model for AITokenUsageBucket.
 type AITokenUsageBucket struct {
-	CacheReadTokens  int `json:"cache_read_tokens"`
-	CacheWriteTokens int `json:"cache_write_tokens"`
-	InputTokens      int `json:"input_tokens"`
+	// Agent the saved agent the step ran as, empty for an inline step, when grouping by agent; empty otherwise
+	Agent            string `json:"agent"`
+	CacheReadTokens  int    `json:"cache_read_tokens"`
+	CacheWriteTokens int    `json:"cache_write_tokens"`
+	InputTokens      int    `json:"input_tokens"`
 
-	// Key the grouped dimension's value; empty when grouping by model
-	Key                 string `json:"key"`
-	Model               string `json:"model"`
-	OutputTokens        int    `json:"output_tokens"`
-	Provider            string `json:"provider"`
-	ReportedCostNanoUsd *int   `json:"reported_cost_nano_usd,omitempty"`
-	Requests            int    `json:"requests"`
+	// Key the grouped dimension's value (the step, when grouping by agent); empty when grouping by model
+	Key                 string                   `json:"key"`
+	Model               string                   `json:"model"`
+	OutputTokens        int                      `json:"output_tokens"`
+	Provider            string                   `json:"provider"`
+	ReportedCostNanoUsd *int                     `json:"reported_cost_nano_usd,omitempty"`
+	Requests            int                      `json:"requests"`
+	Source              AITokenUsageBucketSource `json:"source"`
 }
+
+// AITokenUsageBucketSource defines model for AITokenUsageBucket.Source.
+type AITokenUsageBucketSource string
 
 // AITokenUsageEvent defines model for AITokenUsageEvent.
 type AITokenUsageEvent struct {
@@ -3265,7 +3299,10 @@ type DatatableMigrationWithStatus struct {
 	BlockedBy *int64  `json:"blocked_by,omitempty"`
 	CodeDown  *string `json:"code_down,omitempty"`
 	CodeUp    string  `json:"code_up"`
-	Name      string  `json:"name"`
+
+	// ModifiedSinceRun ran, and its up SQL has been rewritten since, so this data table ran an earlier version of it
+	ModifiedSinceRun bool   `json:"modified_since_run"`
+	Name             string `json:"name"`
 
 	// Schemas the schemas its `-- schemas` annotation declares; absent when it applies to the whole database
 	Schemas   *[]string                          `json:"schemas,omitempty"`
@@ -4247,7 +4284,10 @@ type EditWorkspaceUser struct {
 // EffectiveRole defines model for EffectiveRole.
 type EffectiveRole struct {
 	Capabilities RoleCapabilities `json:"capabilities"`
-	Label        string           `json:"label"`
+
+	// Hub What members of a role without `code` may use from the Hub, applied only to a role that composes flows or apps or manages schedules or triggers. `all` is every integration at `write`, those the Hub adds later included, like a list with `*` at `write`; a list allows its integrations; `{}` allows nothing. Unset falls through to the layer below, and with none set the role allows nothing.
+	Hub   *RoleHub `json:"hub,omitempty"`
+	Label string   `json:"label"`
 
 	// Mcp The most a role's members may do through MCP, whatever their token grants. Unset falls through to the layer below.
 	Mcp        *McpRoleSetting     `json:"mcp,omitempty"`
@@ -4278,6 +4318,9 @@ type EmbedTokenResponse struct {
 	// and removing the icon (`null`) deletes it.
 	Icon *AppIcon `json:"icon,omitempty"`
 
+	// MovedTo On Windmill Cloud, asked for an anonymous app off the public app domain: the domain the app is served from, and nothing else is set.
+	MovedTo *string `json:"moved_to"`
+
 	// RawApp Raw apps render single-iframe and skip the opaque-viewer indirection and the embed token entirely. A sandboxed one may still carry a token here: the viewer-scoped frontend SDK token, which is a different credential from the low-code embed token.
 	RawApp bool `json:"raw_app"`
 
@@ -4290,7 +4333,7 @@ type EmbedTokenResponse struct {
 	// Token Scoped token for the app. For sandboxed low-code apps this is the embed token handed to the opaque iframe. For a raw app it is the viewer-scoped frontend SDK token, returned only when the app is sandboxed, its policy declares frontend_sdk_scopes, and the request carries sdk_consent=true. Absent for anonymous viewers and whenever no token is needed.
 	Token *string `json:"token"`
 
-	// TrustPrompt Set when the app runs with this viewer's session and the viewer did not deploy its live version: 1.905.0 its code runs, or to open it isolated.
+	// TrustPrompt Set when the app runs with this viewer's session and the viewer did not deploy its live version: 1.906.0 its code runs, or to open it isolated.
 	TrustPrompt *struct {
 		DeployedBy string `json:"deployed_by"`
 
@@ -5563,6 +5606,12 @@ type HttpStoreSettingsReadValueEncoding string
 
 // HttpTrigger defines model for HttpTrigger.
 type HttpTrigger = TriggerExtraProperty
+
+// HubAccess What a role without code may do with the Hub scripts of one integration. `read` allows only the scripts an approver marked read-only on the Hub; `write` implies `read`; `none` excludes an integration under a `*` default.
+type HubAccess string
+
+// HubAccessList Hub integrations (lowercased) with the level allowed. The `*` key sets the level of every integration the list does not name, those the Hub adds later included; without it, they get nothing. A key may not contain `/`.
+type HubAccessList map[string]HubAccess
 
 // HubProjectSlug hub project slug (3-50 chars, lowercase alphanumeric and hyphens, no leading/trailing hyphen)
 type HubProjectSlug = string
@@ -7933,11 +7982,22 @@ type RoleCapabilitiesPatch struct {
 	Visibility      *map[string]bool `json:"visibility,omitempty"`
 }
 
+// RoleHub What members of a role without `code` may use from the Hub, applied only to a role that composes flows or apps or manages schedules or triggers. `all` is every integration at `write`, those the Hub adds later included, like a list with `*` at `write`; a list allows its integrations; `{}` allows nothing. Unset falls through to the layer below, and with none set the role allows nothing.
+type RoleHub struct {
+	union json.RawMessage
+}
+
+// RoleHub0 defines model for RoleHub.0.
+type RoleHub0 string
+
 // RoleOverride defines model for RoleOverride.
 type RoleOverride struct {
 	// Capabilities A partial RoleCapabilities; an unset key falls through to the layer below.
 	Capabilities *RoleCapabilitiesPatch `json:"capabilities,omitempty"`
-	Label        *string                `json:"label,omitempty"`
+
+	// Hub What members of a role without `code` may use from the Hub, applied only to a role that composes flows or apps or manages schedules or triggers. `all` is every integration at `write`, those the Hub adds later included, like a list with `*` at `write`; a list allows its integrations; `{}` allows nothing. Unset falls through to the layer below, and with none set the role allows nothing.
+	Hub   *RoleHub `json:"hub,omitempty"`
+	Label *string  `json:"label,omitempty"`
 
 	// Mcp The most a role's members may do through MCP, whatever their token grants. Unset falls through to the layer below.
 	Mcp *McpRoleSetting `json:"mcp,omitempty"`
@@ -9059,8 +9119,11 @@ type UserWorkspaceList struct {
 		// DevWorkspaceLabel Environment label of the dev workspace, e.g. 'dev' or 'staging'; null defaults to 'dev'
 		DevWorkspaceLabel *string `json:"dev_workspace_label"`
 		Disabled          bool    `json:"disabled"`
-		Id                string  `json:"id"`
-		IsDevWorkspace    bool    `json:"is_dev_workspace"`
+
+		// Hub What members of a role without `code` may use from the Hub, applied only to a role that composes flows or apps or manages schedules or triggers. `all` is every integration at `write`, those the Hub adds later included, like a list with `*` at `write`; a list allows its integrations; `{}` allows nothing. Unset falls through to the layer below, and with none set the role allows nothing.
+		Hub            *RoleHub `json:"hub,omitempty"`
+		Id             string   `json:"id"`
+		IsDevWorkspace bool     `json:"is_dev_workspace"`
 
 		// IsServiceAccount Whether this membership is a service account.
 		IsServiceAccount  *bool             `json:"is_service_account,omitempty"`
@@ -9462,6 +9525,9 @@ type WorkspaceReassignment struct {
 type WorkspaceRoles struct {
 	// CustomRolesEnabled Whether this workspace may add roles of its own.
 	CustomRolesEnabled bool `json:"custom_roles_enabled"`
+
+	// InstanceHub The instance's own Hub setting of each role that has one. In `roles` a workspace override replaces it.
+	InstanceHub map[string]RoleHub `json:"instance_hub"`
 
 	// InstanceMcp The instance's own MCP limit of each role that has one (EE). In `roles` a workspace override replaces it.
 	InstanceMcp    map[string]McpRoleSetting `json:"instance_mcp"`
@@ -10700,6 +10766,9 @@ type QueryHubScriptsParams struct {
 
 	// App query scripts app
 	App *string `form:"app,omitempty" json:"app,omitempty"`
+
+	// Allowed a role's Hub list as JSON, {"<integration>" | "*": "none" | "read" | "write"}, "*" being the level of every integration it does not name; returns only the scripts it allows, a "read" integration admitting only read-only scripts
+	Allowed *string `form:"allowed,omitempty" json:"allowed,omitempty"`
 }
 
 // GetGlobalConnectedRepositoriesParams defines parameters for GetGlobalConnectedRepositories.
@@ -10869,6 +10938,9 @@ type GetTopHubScriptsParams struct {
 
 	// Kind query scripts kind
 	Kind *string `form:"kind,omitempty" json:"kind,omitempty"`
+
+	// Allowed a role's Hub list as JSON, {"<integration>" | "*": "none" | "read" | "write"}, "*" being the level of every integration it does not name; returns only the scripts it allows, a "read" integration admitting only read-only scripts. A Hub that predates it ignores it; one up to windmillhub#245 must be updated to windmillhub#250, since it reads "*" as an integration name and refuses "none"
+	Allowed *string `form:"allowed,omitempty" json:"allowed,omitempty"`
 }
 
 // ListLogFilesParams defines parameters for ListLogFiles.
@@ -11381,6 +11453,9 @@ type ListAiUsageParams struct {
 
 	// Scope workspace-wide usage (admin only) or the calling user's own
 	Scope *ListAiUsageParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
+
+	// Source only the browser AI chat's usage, or only AI agent and decision steps'; both when omitted
+	Source *ListAiUsageParamsSource `form:"source,omitempty" json:"source,omitempty"`
 }
 
 // ListAiUsageParamsGroupBy defines parameters for ListAiUsage.
@@ -11388,6 +11463,9 @@ type ListAiUsageParamsGroupBy string
 
 // ListAiUsageParamsScope defines parameters for ListAiUsage.
 type ListAiUsageParamsScope string
+
+// ListAiUsageParamsSource defines parameters for ListAiUsage.
+type ListAiUsageParamsSource string
 
 // RecordAiUsageJSONBody defines parameters for RecordAiUsage.
 type RecordAiUsageJSONBody struct {
@@ -19046,6 +19124,68 @@ func (t MemoryTransform) MarshalJSON() ([]byte, error) {
 }
 
 func (t *MemoryTransform) UnmarshalJSON(b []byte) error {
+	err := t.union.UnmarshalJSON(b)
+	return err
+}
+
+// AsRoleHub0 returns the union data inside the RoleHub as a RoleHub0
+func (t RoleHub) AsRoleHub0() (RoleHub0, error) {
+	var body RoleHub0
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromRoleHub0 overwrites any union data inside the RoleHub as the provided RoleHub0
+func (t *RoleHub) FromRoleHub0(v RoleHub0) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeRoleHub0 performs a merge with any union data inside the RoleHub, using the provided RoleHub0
+func (t *RoleHub) MergeRoleHub0(v RoleHub0) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsHubAccessList returns the union data inside the RoleHub as a HubAccessList
+func (t RoleHub) AsHubAccessList() (HubAccessList, error) {
+	var body HubAccessList
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromHubAccessList overwrites any union data inside the RoleHub as the provided HubAccessList
+func (t *RoleHub) FromHubAccessList(v HubAccessList) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeHubAccessList performs a merge with any union data inside the RoleHub, using the provided HubAccessList
+func (t *RoleHub) MergeHubAccessList(v HubAccessList) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+func (t RoleHub) MarshalJSON() ([]byte, error) {
+	b, err := t.union.MarshalJSON()
+	return b, err
+}
+
+func (t *RoleHub) UnmarshalJSON(b []byte) error {
 	err := t.union.UnmarshalJSON(b)
 	return err
 }
@@ -42240,6 +42380,22 @@ func NewQueryHubScriptsRequest(server string, params *QueryHubScriptsParams) (*h
 
 		}
 
+		if params.Allowed != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "allowed", runtime.ParamLocationQuery, *params.Allowed); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
 		queryURL.RawQuery = queryValues.Encode()
 	}
 
@@ -44175,6 +44331,22 @@ func NewGetTopHubScriptsRequest(server string, params *GetTopHubScriptsParams) (
 		if params.Kind != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "kind", runtime.ParamLocationQuery, *params.Kind); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Allowed != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "allowed", runtime.ParamLocationQuery, *params.Allowed); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -50310,6 +50482,22 @@ func NewListAiUsageRequest(server string, workspace WorkspaceId, params *ListAiU
 		if params.Scope != nil {
 
 			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "scope", runtime.ParamLocationQuery, *params.Scope); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Source != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "source", runtime.ParamLocationQuery, *params.Source); err != nil {
 				return nil, err
 			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
 				return nil, err
@@ -104598,9 +104786,12 @@ type QueryHubScriptsResponse struct {
 		Description *string       `json:"description,omitempty"`
 		Id          float32       `json:"id"`
 		Kind        HubScriptKind `json:"kind"`
-		Score       float32       `json:"score"`
-		Summary     string        `json:"summary"`
-		VersionId   float32       `json:"version_id"`
+
+		// ReadOnly Whether the Hub marks the script read-only. False when the Hub does not say.
+		ReadOnly  bool    `json:"read_only"`
+		Score     float32 `json:"score"`
+		Summary   string  `json:"summary"`
+		VersionId float32 `json:"version_id"`
 	}
 }
 
@@ -105857,10 +106048,13 @@ type GetTopHubScriptsResponse struct {
 			Description *string       `json:"description"`
 			Id          float32       `json:"id"`
 			Kind        HubScriptKind `json:"kind"`
-			Summary     string        `json:"summary"`
-			VersionId   float32       `json:"version_id"`
-			Views       float32       `json:"views"`
-			Votes       float32       `json:"votes"`
+
+			// ReadOnly Whether the Hub marks the script read-only. Absent from a Hub that predates the flag.
+			ReadOnly  *bool   `json:"read_only,omitempty"`
+			Summary   string  `json:"summary"`
+			VersionId float32 `json:"version_id"`
+			Views     float32 `json:"views"`
+			Votes     float32 `json:"votes"`
 		} `json:"asks,omitempty"`
 	}
 }
@@ -106568,6 +106762,9 @@ type GetInstanceUiResponse struct {
 		ApiBaseUrl          *interface{} `json:"api_base_url,omitempty"`
 		ApiBaseUrlAppliesTo *interface{} `json:"api_base_url_applies_to,omitempty"`
 		InstanceBanner      *interface{} `json:"instance_banner,omitempty"`
+
+		// PublicAppDomain on Windmill Cloud, the domain anonymous apps are served from (PUBLIC_APP_DOMAIN), null elsewhere
+		PublicAppDomain *string `json:"public_app_domain"`
 	}
 }
 
@@ -141035,9 +141232,12 @@ func ParseQueryHubScriptsResponse(rsp *http.Response) (*QueryHubScriptsResponse,
 			Description *string       `json:"description,omitempty"`
 			Id          float32       `json:"id"`
 			Kind        HubScriptKind `json:"kind"`
-			Score       float32       `json:"score"`
-			Summary     string        `json:"summary"`
-			VersionId   float32       `json:"version_id"`
+
+			// ReadOnly Whether the Hub marks the script read-only. False when the Hub does not say.
+			ReadOnly  bool    `json:"read_only"`
+			Score     float32 `json:"score"`
+			Summary   string  `json:"summary"`
+			VersionId float32 `json:"version_id"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -142323,10 +142523,13 @@ func ParseGetTopHubScriptsResponse(rsp *http.Response) (*GetTopHubScriptsRespons
 				Description *string       `json:"description"`
 				Id          float32       `json:"id"`
 				Kind        HubScriptKind `json:"kind"`
-				Summary     string        `json:"summary"`
-				VersionId   float32       `json:"version_id"`
-				Views       float32       `json:"views"`
-				Votes       float32       `json:"votes"`
+
+				// ReadOnly Whether the Hub marks the script read-only. Absent from a Hub that predates the flag.
+				ReadOnly  *bool   `json:"read_only,omitempty"`
+				Summary   string  `json:"summary"`
+				VersionId float32 `json:"version_id"`
+				Views     float32 `json:"views"`
+				Votes     float32 `json:"votes"`
 			} `json:"asks,omitempty"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -143082,6 +143285,9 @@ func ParseGetInstanceUiResponse(rsp *http.Response) (*GetInstanceUiResponse, err
 			ApiBaseUrl          *interface{} `json:"api_base_url,omitempty"`
 			ApiBaseUrlAppliesTo *interface{} `json:"api_base_url_applies_to,omitempty"`
 			InstanceBanner      *interface{} `json:"instance_banner,omitempty"`
+
+			// PublicAppDomain on Windmill Cloud, the domain anonymous apps are served from (PUBLIC_APP_DOMAIN), null elsewhere
+			PublicAppDomain *string `json:"public_app_domain"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
