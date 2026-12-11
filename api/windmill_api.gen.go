@@ -242,6 +242,14 @@ const (
 	NamespacePush AzureMode = "namespace_push"
 )
 
+// Defines values for BranchPullRequestState.
+const (
+	Closed BranchPullRequestState = "closed"
+	Draft  BranchPullRequestState = "draft"
+	Merged BranchPullRequestState = "merged"
+	Open   BranchPullRequestState = "open"
+)
+
 // Defines values for CaptureTriggerKind.
 const (
 	CaptureTriggerKindAmqp         CaptureTriggerKind = "amqp"
@@ -2702,6 +2710,21 @@ type AzureTriggerData struct {
 	SubscriptionName string  `json:"subscription_name"`
 	TopicName        *string `json:"topic_name"`
 }
+
+// BranchPullRequest defines model for BranchPullRequest.
+type BranchPullRequest struct {
+	Base string `json:"base"`
+
+	// Number GitHub's PR number or GitLab's project-scoped iid.
+	Number    int                    `json:"number"`
+	State     BranchPullRequestState `json:"state"`
+	Title     string                 `json:"title"`
+	UpdatedAt *string                `json:"updated_at,omitempty"`
+	Url       string                 `json:"url"`
+}
+
+// BranchPullRequestState defines model for BranchPullRequest.State.
+type BranchPullRequestState string
 
 // Capture defines model for Capture.
 type Capture struct {
@@ -5190,6 +5213,17 @@ type FolderDefaultPermissionedAs = []struct {
 
 	// PermissionedAs Target identity the matched item should be permissioned as. Must be `u/<username>`, `g/<groupname>`, or an email that exists in this workspace.
 	PermissionedAs string `json:"permissioned_as"`
+}
+
+// ForkRepoPullRequests defines model for ForkRepoPullRequests.
+type ForkRepoPullRequests struct {
+	// Branch The branch the workspace deploys to; every listed request has it as its head.
+	Branch string `json:"branch"`
+
+	// Error Set when the git host could not be asked.
+	Error               *string             `json:"error,omitempty"`
+	GitRepoResourcePath string              `json:"git_repo_resource_path"`
+	PullRequests        []BranchPullRequest `json:"pull_requests"`
 }
 
 // ForkRoleMapping Role a member of this workspace gets in a fork of it, keyed by the role it holds here. Unmapped roles carry over unchanged; where two rulesets map the same role, the first by name wins. On update, omitting it leaves the stored mapping unchanged.
@@ -8766,9 +8800,15 @@ type TokenIntrospectionKind string
 
 // TokenResponse defines model for TokenResponse.
 type TokenResponse struct {
-	AccessToken  string  `json:"access_token"`
-	ExpiresIn    *int    `json:"expires_in,omitempty"`
-	GrantType    *string `json:"grant_type,omitempty"`
+	AccessToken string `json:"access_token"`
+
+	// Channel The result channel the opening window named when it started the connect, for the callback page to answer on when it has no `window.opener`.
+	Channel   *string `json:"channel,omitempty"`
+	ExpiresIn *int    `json:"expires_in,omitempty"`
+	GrantType *string `json:"grant_type,omitempty"`
+
+	// OpenerOrigin The origin of the window that started the connect, which can differ from the base URL's the callback page runs on, for the callback page to post the result to.
+	OpenerOrigin *string `json:"opener_origin,omitempty"`
 	RefreshToken *string `json:"refresh_token,omitempty"`
 
 	// ResourceFields Resource fields the provider's `connect_fields` picked on connect (Salesforce's instance_url, Docusign's account_id and base_uri, QuickBooks' realmId), for the connect dialog to prefill.
@@ -10720,15 +10760,32 @@ type ListAutoscalingEventsParams struct {
 	PerPage *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
 }
 
+// NativeKubernetesAutoscalingHealthcheckParams defines parameters for NativeKubernetesAutoscalingHealthcheck.
+type NativeKubernetesAutoscalingHealthcheckParams struct {
+	// WorkerGroup Also check that the group's deployment exists
+	WorkerGroup *string `form:"worker_group,omitempty" json:"worker_group,omitempty"`
+
+	// Namespace Namespace to check, defaults to the server's own namespace
+	Namespace *string `form:"namespace,omitempty" json:"namespace,omitempty"`
+
+	// Deployment Deployment to check, defaults to windmill-workers-<worker_group>
+	Deployment *string `form:"deployment,omitempty" json:"deployment,omitempty"`
+}
+
 // TestAutoscalingJSONBody defines parameters for TestAutoscaling.
 type TestAutoscalingJSONBody struct {
 	DesiredWorkers int `json:"desired_workers"`
 
 	// Integration The integration to run, as in the worker group's autoscaling config
 	Integration struct {
-		Path *string                                `json:"path,omitempty"`
-		Tag  *string                                `json:"tag,omitempty"`
-		Type TestAutoscalingJSONBodyIntegrationType `json:"type"`
+		// Deployment kubernetes only, defaults to windmill-workers-<worker group>
+		Deployment *string `json:"deployment,omitempty"`
+
+		// Namespace kubernetes only, defaults to the server's own namespace
+		Namespace *string                                `json:"namespace,omitempty"`
+		Path      *string                                `json:"path,omitempty"`
+		Tag       *string                                `json:"tag,omitempty"`
+		Type      TestAutoscalingJSONBodyIntegrationType `json:"type"`
 	} `json:"integration"`
 }
 
@@ -10887,6 +10944,11 @@ type ConnectCallbackJSONBody struct {
 	// Params The callback URL's other query params, which the provider's `connect_fields` may read (QuickBooks' `realmId`)
 	Params *map[string]string `json:"params,omitempty"`
 	State  string             `json:"state"`
+}
+
+// ConnectReturnParams defines parameters for ConnectReturn.
+type ConnectReturnParams struct {
+	State string `form:"state" json:"state"`
 }
 
 // ConnectSlackCallbackInstanceJSONBody defines parameters for ConnectSlackCallbackInstance.
@@ -12925,6 +12987,12 @@ type SetGitCredentialJSONBody struct {
 type GetCredentialOriginParams struct {
 	// Path Path of the git repository resource, with or without the `$res:` prefix. A path rather than a URL, because a resource URL may carry a token and a URL in a query string lands in logs.
 	Path string `form:"path" json:"path"`
+}
+
+// ListForkPullRequestsParams defines parameters for ListForkPullRequests.
+type ListForkPullRequestsParams struct {
+	// Fresh ask the git host now rather than serve a cached answer
+	Fresh *bool `form:"fresh,omitempty" json:"fresh,omitempty"`
 }
 
 // ListGitlabProjectsJSONBody defines parameters for ListGitlabProjects.
@@ -20650,7 +20718,7 @@ type ClientInterface interface {
 	ListWorkerGroups(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// NativeKubernetesAutoscalingHealthcheck request
-	NativeKubernetesAutoscalingHealthcheck(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+	NativeKubernetesAutoscalingHealthcheck(ctx context.Context, params *NativeKubernetesAutoscalingHealthcheckParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// TestAutoscalingWithBody request with any body
 	TestAutoscalingWithBody(ctx context.Context, workerGroup string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -20801,6 +20869,9 @@ type ClientInterface interface {
 	ConnectCallbackWithBody(ctx context.Context, clientName ClientName, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	ConnectCallback(ctx context.Context, clientName ClientName, body ConnectCallbackJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ConnectReturn request
+	ConnectReturn(ctx context.Context, params *ConnectReturnParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ConnectSlackCallbackInstanceWithBody request with any body
 	ConnectSlackCallbackInstanceWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -22060,6 +22131,9 @@ type ClientInterface interface {
 
 	UpdateGcpTrigger(ctx context.Context, workspace WorkspaceId, path Path, body UpdateGcpTriggerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CloseForkPullRequests request
+	CloseForkPullRequests(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// SetGitCredentialWithBody request with any body
 	SetGitCredentialWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -22067,6 +22141,12 @@ type ClientInterface interface {
 
 	// GetCredentialOrigin request
 	GetCredentialOrigin(ctx context.Context, workspace WorkspaceId, params *GetCredentialOriginParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteForkBranch request
+	DeleteForkBranch(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListForkPullRequests request
+	ListForkPullRequests(ctx context.Context, workspace WorkspaceId, params *ListForkPullRequestsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListGitlabProjectsWithBody request with any body
 	ListGitlabProjectsWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -24791,8 +24871,8 @@ func (c *Client) ListWorkerGroups(ctx context.Context, reqEditors ...RequestEdit
 	return c.Client.Do(req)
 }
 
-func (c *Client) NativeKubernetesAutoscalingHealthcheck(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewNativeKubernetesAutoscalingHealthcheckRequest(c.Server)
+func (c *Client) NativeKubernetesAutoscalingHealthcheck(ctx context.Context, params *NativeKubernetesAutoscalingHealthcheckParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewNativeKubernetesAutoscalingHealthcheckRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -25441,6 +25521,18 @@ func (c *Client) ConnectCallbackWithBody(ctx context.Context, clientName ClientN
 
 func (c *Client) ConnectCallback(ctx context.Context, clientName ClientName, body ConnectCallbackJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewConnectCallbackRequest(c.Server, clientName, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ConnectReturn(ctx context.Context, params *ConnectReturnParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewConnectReturnRequest(c.Server, params)
 	if err != nil {
 		return nil, err
 	}
@@ -30983,6 +31075,18 @@ func (c *Client) UpdateGcpTrigger(ctx context.Context, workspace WorkspaceId, pa
 	return c.Client.Do(req)
 }
 
+func (c *Client) CloseForkPullRequests(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCloseForkPullRequestsRequest(c.Server, workspace)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) SetGitCredentialWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetGitCredentialRequestWithBody(c.Server, workspace, contentType, body)
 	if err != nil {
@@ -31009,6 +31113,30 @@ func (c *Client) SetGitCredential(ctx context.Context, workspace WorkspaceId, bo
 
 func (c *Client) GetCredentialOrigin(ctx context.Context, workspace WorkspaceId, params *GetCredentialOriginParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetCredentialOriginRequest(c.Server, workspace, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeleteForkBranch(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteForkBranchRequest(c.Server, workspace)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListForkPullRequests(ctx context.Context, workspace WorkspaceId, params *ListForkPullRequestsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListForkPullRequestsRequest(c.Server, workspace, params)
 	if err != nil {
 		return nil, err
 	}
@@ -42011,7 +42139,7 @@ func NewListWorkerGroupsRequest(server string) (*http.Request, error) {
 }
 
 // NewNativeKubernetesAutoscalingHealthcheckRequest generates requests for NativeKubernetesAutoscalingHealthcheck
-func NewNativeKubernetesAutoscalingHealthcheckRequest(server string) (*http.Request, error) {
+func NewNativeKubernetesAutoscalingHealthcheckRequest(server string, params *NativeKubernetesAutoscalingHealthcheckParams) (*http.Request, error) {
 	var err error
 
 	serverURL, err := url.Parse(server)
@@ -42027,6 +42155,60 @@ func NewNativeKubernetesAutoscalingHealthcheckRequest(server string) (*http.Requ
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.WorkerGroup != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "worker_group", runtime.ParamLocationQuery, *params.WorkerGroup); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Namespace != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "namespace", runtime.ParamLocationQuery, *params.Namespace); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.Deployment != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "deployment", runtime.ParamLocationQuery, *params.Deployment); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
 	}
 
 	req, err := http.NewRequest("GET", queryURL.String(), nil)
@@ -43806,6 +43988,51 @@ func NewConnectCallbackRequestWithBody(server string, clientName ClientName, con
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewConnectReturnRequest generates requests for ConnectReturn
+func NewConnectReturnRequest(server string, params *ConnectReturnParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/oauth/connect_return")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "state", runtime.ParamLocationQuery, params.State); err != nil {
+			return nil, err
+		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+			return nil, err
+		} else {
+			for k, v := range parsed {
+				for _, v2 := range v {
+					queryValues.Add(k, v2)
+				}
+			}
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -62284,6 +62511,40 @@ func NewUpdateGcpTriggerRequestWithBody(server string, workspace WorkspaceId, pa
 	return req, nil
 }
 
+// NewCloseForkPullRequestsRequest generates requests for CloseForkPullRequests
+func NewCloseForkPullRequestsRequest(server string, workspace WorkspaceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/git_sync/close_fork_pull_requests", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewSetGitCredentialRequest calls the generic SetGitCredential builder with application/json body
 func NewSetGitCredentialRequest(server string, workspace WorkspaceId, body SetGitCredentialJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -62370,6 +62631,96 @@ func NewGetCredentialOriginRequest(server string, workspace WorkspaceId, params 
 					queryValues.Add(k, v2)
 				}
 			}
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteForkBranchRequest generates requests for DeleteForkBranch
+func NewDeleteForkBranchRequest(server string, workspace WorkspaceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/git_sync/delete_fork_branch", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListForkPullRequestsRequest generates requests for ListForkPullRequests
+func NewListForkPullRequestsRequest(server string, workspace WorkspaceId, params *ListForkPullRequestsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/git_sync/fork_pull_requests", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Fresh != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "fresh", runtime.ParamLocationQuery, *params.Fresh); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
 		}
 
 		queryURL.RawQuery = queryValues.Encode()
@@ -100156,7 +100507,7 @@ type ClientWithResponsesInterface interface {
 	ListWorkerGroupsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListWorkerGroupsResponse, error)
 
 	// NativeKubernetesAutoscalingHealthcheckWithResponse request
-	NativeKubernetesAutoscalingHealthcheckWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*NativeKubernetesAutoscalingHealthcheckResponse, error)
+	NativeKubernetesAutoscalingHealthcheckWithResponse(ctx context.Context, params *NativeKubernetesAutoscalingHealthcheckParams, reqEditors ...RequestEditorFn) (*NativeKubernetesAutoscalingHealthcheckResponse, error)
 
 	// TestAutoscalingWithBodyWithResponse request with any body
 	TestAutoscalingWithBodyWithResponse(ctx context.Context, workerGroup string, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*TestAutoscalingResponse, error)
@@ -100307,6 +100658,9 @@ type ClientWithResponsesInterface interface {
 	ConnectCallbackWithBodyWithResponse(ctx context.Context, clientName ClientName, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConnectCallbackResponse, error)
 
 	ConnectCallbackWithResponse(ctx context.Context, clientName ClientName, body ConnectCallbackJSONRequestBody, reqEditors ...RequestEditorFn) (*ConnectCallbackResponse, error)
+
+	// ConnectReturnWithResponse request
+	ConnectReturnWithResponse(ctx context.Context, params *ConnectReturnParams, reqEditors ...RequestEditorFn) (*ConnectReturnResponse, error)
 
 	// ConnectSlackCallbackInstanceWithBodyWithResponse request with any body
 	ConnectSlackCallbackInstanceWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ConnectSlackCallbackInstanceResponse, error)
@@ -101566,6 +101920,9 @@ type ClientWithResponsesInterface interface {
 
 	UpdateGcpTriggerWithResponse(ctx context.Context, workspace WorkspaceId, path Path, body UpdateGcpTriggerJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateGcpTriggerResponse, error)
 
+	// CloseForkPullRequestsWithResponse request
+	CloseForkPullRequestsWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*CloseForkPullRequestsResponse, error)
+
 	// SetGitCredentialWithBodyWithResponse request with any body
 	SetGitCredentialWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetGitCredentialResponse, error)
 
@@ -101573,6 +101930,12 @@ type ClientWithResponsesInterface interface {
 
 	// GetCredentialOriginWithResponse request
 	GetCredentialOriginWithResponse(ctx context.Context, workspace WorkspaceId, params *GetCredentialOriginParams, reqEditors ...RequestEditorFn) (*GetCredentialOriginResponse, error)
+
+	// DeleteForkBranchWithResponse request
+	DeleteForkBranchWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*DeleteForkBranchResponse, error)
+
+	// ListForkPullRequestsWithResponse request
+	ListForkPullRequestsWithResponse(ctx context.Context, workspace WorkspaceId, params *ListForkPullRequestsParams, reqEditors ...RequestEditorFn) (*ListForkPullRequestsResponse, error)
 
 	// ListGitlabProjectsWithBodyWithResponse request with any body
 	ListGitlabProjectsWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ListGitlabProjectsResponse, error)
@@ -105704,6 +106067,31 @@ func (r ConnectCallbackResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ConnectCallbackResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ConnectReturnResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Channel      *string `json:"channel,omitempty"`
+		OpenerOrigin *string `json:"opener_origin,omitempty"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r ConnectReturnResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ConnectReturnResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -113980,6 +114368,34 @@ func (r UpdateGcpTriggerResponse) StatusCode() int {
 	return 0
 }
 
+type CloseForkPullRequestsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]struct {
+		// Error Set when the host refused; the request is still open.
+		Error               *string `json:"error,omitempty"`
+		GitRepoResourcePath string  `json:"git_repo_resource_path"`
+		Number              int     `json:"number"`
+		Url                 string  `json:"url"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r CloseForkPullRequestsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CloseForkPullRequestsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type SetGitCredentialResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -114022,6 +114438,57 @@ func (r GetCredentialOriginResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetCredentialOriginResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DeleteForkBranchResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]struct {
+		Branch string `json:"branch"`
+
+		// Deleted False when the branch was already gone.
+		Deleted             bool    `json:"deleted"`
+		Error               *string `json:"error,omitempty"`
+		GitRepoResourcePath string  `json:"git_repo_resource_path"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteForkBranchResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteForkBranchResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListForkPullRequestsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]ForkRepoPullRequests
+}
+
+// Status returns HTTPResponse.Status
+func (r ListForkPullRequestsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListForkPullRequestsResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -128561,8 +129028,8 @@ func (c *ClientWithResponses) ListWorkerGroupsWithResponse(ctx context.Context, 
 }
 
 // NativeKubernetesAutoscalingHealthcheckWithResponse request returning *NativeKubernetesAutoscalingHealthcheckResponse
-func (c *ClientWithResponses) NativeKubernetesAutoscalingHealthcheckWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*NativeKubernetesAutoscalingHealthcheckResponse, error) {
-	rsp, err := c.NativeKubernetesAutoscalingHealthcheck(ctx, reqEditors...)
+func (c *ClientWithResponses) NativeKubernetesAutoscalingHealthcheckWithResponse(ctx context.Context, params *NativeKubernetesAutoscalingHealthcheckParams, reqEditors ...RequestEditorFn) (*NativeKubernetesAutoscalingHealthcheckResponse, error) {
+	rsp, err := c.NativeKubernetesAutoscalingHealthcheck(ctx, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -129041,6 +129508,15 @@ func (c *ClientWithResponses) ConnectCallbackWithResponse(ctx context.Context, c
 		return nil, err
 	}
 	return ParseConnectCallbackResponse(rsp)
+}
+
+// ConnectReturnWithResponse request returning *ConnectReturnResponse
+func (c *ClientWithResponses) ConnectReturnWithResponse(ctx context.Context, params *ConnectReturnParams, reqEditors ...RequestEditorFn) (*ConnectReturnResponse, error) {
+	rsp, err := c.ConnectReturn(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseConnectReturnResponse(rsp)
 }
 
 // ConnectSlackCallbackInstanceWithBodyWithResponse request with arbitrary body returning *ConnectSlackCallbackInstanceResponse
@@ -133067,6 +133543,15 @@ func (c *ClientWithResponses) UpdateGcpTriggerWithResponse(ctx context.Context, 
 	return ParseUpdateGcpTriggerResponse(rsp)
 }
 
+// CloseForkPullRequestsWithResponse request returning *CloseForkPullRequestsResponse
+func (c *ClientWithResponses) CloseForkPullRequestsWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*CloseForkPullRequestsResponse, error) {
+	rsp, err := c.CloseForkPullRequests(ctx, workspace, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCloseForkPullRequestsResponse(rsp)
+}
+
 // SetGitCredentialWithBodyWithResponse request with arbitrary body returning *SetGitCredentialResponse
 func (c *ClientWithResponses) SetGitCredentialWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetGitCredentialResponse, error) {
 	rsp, err := c.SetGitCredentialWithBody(ctx, workspace, contentType, body, reqEditors...)
@@ -133091,6 +133576,24 @@ func (c *ClientWithResponses) GetCredentialOriginWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseGetCredentialOriginResponse(rsp)
+}
+
+// DeleteForkBranchWithResponse request returning *DeleteForkBranchResponse
+func (c *ClientWithResponses) DeleteForkBranchWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*DeleteForkBranchResponse, error) {
+	rsp, err := c.DeleteForkBranch(ctx, workspace, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteForkBranchResponse(rsp)
+}
+
+// ListForkPullRequestsWithResponse request returning *ListForkPullRequestsResponse
+func (c *ClientWithResponses) ListForkPullRequestsWithResponse(ctx context.Context, workspace WorkspaceId, params *ListForkPullRequestsParams, reqEditors ...RequestEditorFn) (*ListForkPullRequestsResponse, error) {
+	rsp, err := c.ListForkPullRequests(ctx, workspace, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListForkPullRequestsResponse(rsp)
 }
 
 // ListGitlabProjectsWithBodyWithResponse request with arbitrary body returning *ListGitlabProjectsResponse
@@ -142188,6 +142691,35 @@ func ParseConnectCallbackResponse(rsp *http.Response) (*ConnectCallbackResponse,
 	return response, nil
 }
 
+// ParseConnectReturnResponse parses an HTTP response from a ConnectReturnWithResponse call
+func ParseConnectReturnResponse(rsp *http.Response) (*ConnectReturnResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ConnectReturnResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Channel      *string `json:"channel,omitempty"`
+			OpenerOrigin *string `json:"opener_origin,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseConnectSlackCallbackInstanceResponse parses an HTTP response from a ConnectSlackCallbackInstanceWithResponse call
 func ParseConnectSlackCallbackInstanceResponse(rsp *http.Response) (*ConnectSlackCallbackInstanceResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -150606,6 +151138,38 @@ func ParseUpdateGcpTriggerResponse(rsp *http.Response) (*UpdateGcpTriggerRespons
 	return response, nil
 }
 
+// ParseCloseForkPullRequestsResponse parses an HTTP response from a CloseForkPullRequestsWithResponse call
+func ParseCloseForkPullRequestsResponse(rsp *http.Response) (*CloseForkPullRequestsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CloseForkPullRequestsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []struct {
+			// Error Set when the host refused; the request is still open.
+			Error               *string `json:"error,omitempty"`
+			GitRepoResourcePath string  `json:"git_repo_resource_path"`
+			Number              int     `json:"number"`
+			Url                 string  `json:"url"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseSetGitCredentialResponse parses an HTTP response from a SetGitCredentialWithResponse call
 func ParseSetGitCredentialResponse(rsp *http.Response) (*SetGitCredentialResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -150641,6 +151205,65 @@ func ParseGetCredentialOriginResponse(rsp *http.Response) (*GetCredentialOriginR
 			Origin   *GetCredentialOrigin200Origin   `json:"origin,omitempty"`
 			Provider *GetCredentialOrigin200Provider `json:"provider,omitempty"`
 		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseDeleteForkBranchResponse parses an HTTP response from a DeleteForkBranchWithResponse call
+func ParseDeleteForkBranchResponse(rsp *http.Response) (*DeleteForkBranchResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteForkBranchResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []struct {
+			Branch string `json:"branch"`
+
+			// Deleted False when the branch was already gone.
+			Deleted             bool    `json:"deleted"`
+			Error               *string `json:"error,omitempty"`
+			GitRepoResourcePath string  `json:"git_repo_resource_path"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListForkPullRequestsResponse parses an HTTP response from a ListForkPullRequestsWithResponse call
+func ParseListForkPullRequestsResponse(rsp *http.Response) (*ListForkPullRequestsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListForkPullRequestsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []ForkRepoPullRequests
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
