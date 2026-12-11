@@ -4356,7 +4356,7 @@ type EmbedTokenResponse struct {
 	// Token Scoped token for the app. For sandboxed low-code apps this is the embed token handed to the opaque iframe. For a raw app it is the viewer-scoped frontend SDK token, returned only when the app is sandboxed, its policy declares frontend_sdk_scopes, and the request carries sdk_consent=true. Absent for anonymous viewers and whenever no token is needed.
 	Token *string `json:"token"`
 
-	// TrustPrompt Set when the app runs with this viewer's session and the viewer did not deploy its live version: 1.907.0 its code runs, or to open it isolated.
+	// TrustPrompt Set when the app runs with this viewer's session and the viewer did not deploy its live version: 1.908.0 its code runs, or to open it isolated.
 	TrustPrompt *struct {
 		DeployedBy string `json:"deployed_by"`
 
@@ -6236,6 +6236,12 @@ type McpToolValue struct {
 
 	// IncludeTools Whitelist of specific tools to include from this MCP server
 	IncludeTools *[]string `json:"include_tools,omitempty"`
+
+	// Input Name of the agent step input each run passes its own MCP resource in, so every caller uses their own credentials. resource_path then only names the tool and lists its tools in the editor.
+	Input *string `json:"input,omitempty"`
+
+	// Provider Who serves the MCP server at resource_path (a known server's id such as github, else the first meaningful label of its host), recorded with input so the chat can offer each caller their own servers of the same provider. Never the URL, which can carry a secret.
+	Provider *string `json:"provider,omitempty"`
 
 	// ResourcePath Path to the MCP resource/server configuration
 	ResourcePath string               `json:"resource_path"`
@@ -11927,9 +11933,11 @@ type UpdateAppRawMultipartBody struct {
 		PreserveOnBehalfOf *bool `json:"preserve_on_behalf_of,omitempty"`
 
 		// SkipDraftDeletion When true (set by the CLI / git sync), deploying this app does not delete an existing user draft at the same path.
-		SkipDraftDeletion *bool        `json:"skip_draft_deletion,omitempty"`
-		Summary           *string      `json:"summary,omitempty"`
-		Value             *interface{} `json:"value,omitempty"`
+		SkipDraftDeletion *bool   `json:"skip_draft_deletion,omitempty"`
+		Summary           *string `json:"summary,omitempty"`
+
+		// Value The new version's value. Required: js and css are stored under the version this update creates. Change only metadata through updateApp.
+		Value interface{} `json:"value"`
 	} `json:"app,omitempty"`
 	Css *string `json:"css,omitempty"`
 	Js  *string `json:"js,omitempty"`
@@ -13583,6 +13591,12 @@ type GetJobMetricsJSONBody struct {
 type SetJobProgressJSONBody struct {
 	FlowJobId *openapi_types.UUID `json:"flow_job_id,omitempty"`
 	Percent   *int                `json:"percent,omitempty"`
+}
+
+// ListWaitingApprovalsParams defines parameters for ListWaitingApprovals.
+type ListWaitingApprovalsParams struct {
+	// All also list approval steps not set to show on Home (by default only those with `show_on_home` are listed)
+	All *bool `form:"all,omitempty" json:"all,omitempty"`
 }
 
 // ListAssetDispatchEdgesParams defines parameters for ListAssetDispatchEdges.
@@ -22463,7 +22477,7 @@ type ClientInterface interface {
 	SetJobProgress(ctx context.Context, workspace WorkspaceId, id JobId, body SetJobProgressJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListWaitingApprovals request
-	ListWaitingApprovals(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+	ListWaitingApprovals(ctx context.Context, workspace WorkspaceId, params *ListWaitingApprovalsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListAssetDispatchEdges request
 	ListAssetDispatchEdges(ctx context.Context, workspace WorkspaceId, params *ListAssetDispatchEdgesParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -32551,8 +32565,8 @@ func (c *Client) SetJobProgress(ctx context.Context, workspace WorkspaceId, id J
 	return c.Client.Do(req)
 }
 
-func (c *Client) ListWaitingApprovals(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
-	req, err := NewListWaitingApprovalsRequest(c.Server, workspace)
+func (c *Client) ListWaitingApprovals(ctx context.Context, workspace WorkspaceId, params *ListWaitingApprovalsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListWaitingApprovalsRequest(c.Server, workspace, params)
 	if err != nil {
 		return nil, err
 	}
@@ -68667,7 +68681,7 @@ func NewSetJobProgressRequestWithBody(server string, workspace WorkspaceId, id J
 }
 
 // NewListWaitingApprovalsRequest generates requests for ListWaitingApprovals
-func NewListWaitingApprovalsRequest(server string, workspace WorkspaceId) (*http.Request, error) {
+func NewListWaitingApprovalsRequest(server string, workspace WorkspaceId, params *ListWaitingApprovalsParams) (*http.Request, error) {
 	var err error
 
 	var pathParam0 string
@@ -68690,6 +68704,28 @@ func NewListWaitingApprovalsRequest(server string, workspace WorkspaceId) (*http
 	queryURL, err := serverURL.Parse(operationPath)
 	if err != nil {
 		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.All != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "all", runtime.ParamLocationQuery, *params.All); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
 	}
 
 	req, err := http.NewRequest("GET", queryURL.String(), nil)
@@ -102252,7 +102288,7 @@ type ClientWithResponsesInterface interface {
 	SetJobProgressWithResponse(ctx context.Context, workspace WorkspaceId, id JobId, body SetJobProgressJSONRequestBody, reqEditors ...RequestEditorFn) (*SetJobProgressResponse, error)
 
 	// ListWaitingApprovalsWithResponse request
-	ListWaitingApprovalsWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*ListWaitingApprovalsResponse, error)
+	ListWaitingApprovalsWithResponse(ctx context.Context, workspace WorkspaceId, params *ListWaitingApprovalsParams, reqEditors ...RequestEditorFn) (*ListWaitingApprovalsResponse, error)
 
 	// ListAssetDispatchEdgesWithResponse request
 	ListAssetDispatchEdgesWithResponse(ctx context.Context, workspace WorkspaceId, params *ListAssetDispatchEdgesParams, reqEditors ...RequestEditorFn) (*ListAssetDispatchEdgesResponse, error)
@@ -116370,7 +116406,10 @@ type ListWaitingApprovalsResponse struct {
 			JobId             openapi_types.UUID `json:"job_id"`
 			RequiredApprovals int                `json:"required_approvals"`
 			StartedBy         string             `json:"started_by"`
-			StepSummary       *string            `json:"step_summary,omitempty"`
+
+			// StepId the approval step's id in the flow of `job_id`
+			StepId      *string `json:"step_id,omitempty"`
+			StepSummary *string `json:"step_summary,omitempty"`
 		} `json:"approvals"`
 
 		// Total how many runs are listed in all
@@ -134613,8 +134652,8 @@ func (c *ClientWithResponses) SetJobProgressWithResponse(ctx context.Context, wo
 }
 
 // ListWaitingApprovalsWithResponse request returning *ListWaitingApprovalsResponse
-func (c *ClientWithResponses) ListWaitingApprovalsWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*ListWaitingApprovalsResponse, error) {
-	rsp, err := c.ListWaitingApprovals(ctx, workspace, reqEditors...)
+func (c *ClientWithResponses) ListWaitingApprovalsWithResponse(ctx context.Context, workspace WorkspaceId, params *ListWaitingApprovalsParams, reqEditors ...RequestEditorFn) (*ListWaitingApprovalsResponse, error) {
+	rsp, err := c.ListWaitingApprovals(ctx, workspace, params, reqEditors...)
 	if err != nil {
 		return nil, err
 	}
@@ -153103,7 +153142,10 @@ func ParseListWaitingApprovalsResponse(rsp *http.Response) (*ListWaitingApproval
 				JobId             openapi_types.UUID `json:"job_id"`
 				RequiredApprovals int                `json:"required_approvals"`
 				StartedBy         string             `json:"started_by"`
-				StepSummary       *string            `json:"step_summary,omitempty"`
+
+				// StepId the approval step's id in the flow of `job_id`
+				StepId      *string `json:"step_id,omitempty"`
+				StepSummary *string `json:"step_summary,omitempty"`
 			} `json:"approvals"`
 
 			// Total how many runs are listed in all
