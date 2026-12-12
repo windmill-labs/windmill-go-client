@@ -4356,7 +4356,7 @@ type EmbedTokenResponse struct {
 	// Token Scoped token for the app. For sandboxed low-code apps this is the embed token handed to the opaque iframe. For a raw app it is the viewer-scoped frontend SDK token, returned only when the app is sandboxed, its policy declares frontend_sdk_scopes, and the request carries sdk_consent=true. Absent for anonymous viewers and whenever no token is needed.
 	Token *string `json:"token"`
 
-	// TrustPrompt Set when the app runs with this viewer's session and the viewer did not deploy its live version: 1.908.0 its code runs, or to open it isolated.
+	// TrustPrompt Set when the app runs with this viewer's session and the viewer did not deploy its live version: 1.908.1 its code runs, or to open it isolated.
 	TrustPrompt *struct {
 		DeployedBy string `json:"deployed_by"`
 
