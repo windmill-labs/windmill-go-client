@@ -784,27 +784,27 @@ const (
 
 // Defines values for JobTriggerKind.
 const (
-	JobTriggerKindAmqp         JobTriggerKind = "amqp"
-	JobTriggerKindApp          JobTriggerKind = "app"
-	JobTriggerKindAsset        JobTriggerKind = "asset"
-	JobTriggerKindAzure        JobTriggerKind = "azure"
-	JobTriggerKindDefaultEmail JobTriggerKind = "default_email"
-	JobTriggerKindEmail        JobTriggerKind = "email"
-	JobTriggerKindFreshness    JobTriggerKind = "freshness"
-	JobTriggerKindGcp          JobTriggerKind = "gcp"
-	JobTriggerKindGithub       JobTriggerKind = "github"
-	JobTriggerKindGoogle       JobTriggerKind = "google"
-	JobTriggerKindHttp         JobTriggerKind = "http"
-	JobTriggerKindKafka        JobTriggerKind = "kafka"
-	JobTriggerKindMqtt         JobTriggerKind = "mqtt"
-	JobTriggerKindNats         JobTriggerKind = "nats"
-	JobTriggerKindNextcloud    JobTriggerKind = "nextcloud"
-	JobTriggerKindPostgres     JobTriggerKind = "postgres"
-	JobTriggerKindSchedule     JobTriggerKind = "schedule"
-	JobTriggerKindSqs          JobTriggerKind = "sqs"
-	JobTriggerKindUi           JobTriggerKind = "ui"
-	JobTriggerKindWebhook      JobTriggerKind = "webhook"
-	JobTriggerKindWebsocket    JobTriggerKind = "websocket"
+	JobTriggerKindAmqp      JobTriggerKind = "amqp"
+	JobTriggerKindApp       JobTriggerKind = "app"
+	JobTriggerKindAsset     JobTriggerKind = "asset"
+	JobTriggerKindAzure     JobTriggerKind = "azure"
+	JobTriggerKindEmail     JobTriggerKind = "email"
+	JobTriggerKindFreshness JobTriggerKind = "freshness"
+	JobTriggerKindGcp       JobTriggerKind = "gcp"
+	JobTriggerKindGithub    JobTriggerKind = "github"
+	JobTriggerKindGoogle    JobTriggerKind = "google"
+	JobTriggerKindHttp      JobTriggerKind = "http"
+	JobTriggerKindJob       JobTriggerKind = "job"
+	JobTriggerKindKafka     JobTriggerKind = "kafka"
+	JobTriggerKindMqtt      JobTriggerKind = "mqtt"
+	JobTriggerKindNats      JobTriggerKind = "nats"
+	JobTriggerKindNextcloud JobTriggerKind = "nextcloud"
+	JobTriggerKindPostgres  JobTriggerKind = "postgres"
+	JobTriggerKindSchedule  JobTriggerKind = "schedule"
+	JobTriggerKindSqs       JobTriggerKind = "sqs"
+	JobTriggerKindUi        JobTriggerKind = "ui"
+	JobTriggerKindWebhook   JobTriggerKind = "webhook"
+	JobTriggerKindWebsocket JobTriggerKind = "websocket"
 )
 
 // Defines values for Language.
@@ -1979,12 +1979,18 @@ type AISessionBackup struct {
 
 	// Next where a pull of a session that did not fit one answer whole picks up; the rest of the session follows a pull naming that session alone with this as `resume`
 	Next *AISessionBackupCursor `json:"next,omitempty"`
+
+	// OlderCipher the head was opened with the cipher from before the instance-derived one, which anyone holding the workspace key can also write; the browser keeps no arrangement (pin) it carries
+	OlderCipher *bool `json:"older_cipher,omitempty"`
 }
 
 // AISessionBackupChat defines model for AISessionBackupChat.
 type AISessionBackupChat struct {
-	Id     string                 `json:"id"`
-	Record map[string]interface{} `json:"record"`
+	Id string `json:"id"`
+
+	// OlderCipher the record was opened with the cipher from before the instance-derived one; the browser carries none of its approvals over
+	OlderCipher *bool                  `json:"older_cipher,omitempty"`
+	Record      map[string]interface{} `json:"record"`
 }
 
 // AISessionBackupCursor where a pull of a session that did not fit one answer whole picks up; the rest of the session follows a pull naming that session alone with this as `resume`
@@ -2771,10 +2777,13 @@ type CellScore struct {
 
 // CiTestResult defines model for CiTestResult.
 type CiTestResult struct {
-	JobId          *openapi_types.UUID `json:"job_id"`
-	StartedAt      *time.Time          `json:"started_at"`
-	Status         *string             `json:"status"`
-	TestScriptPath string              `json:"test_script_path"`
+	JobId *openapi_types.UUID `json:"job_id"`
+
+	// SkippedReason Why the test would not run for this item if it were deployed now, and how to have it run. Absent when it would run.
+	SkippedReason  *string    `json:"skipped_reason,omitempty"`
+	StartedAt      *time.Time `json:"started_at"`
+	Status         *string    `json:"status"`
+	TestScriptPath string     `json:"test_script_path"`
 }
 
 // ClientIpDiagnostics defines model for ClientIpDiagnostics.
@@ -2946,7 +2955,7 @@ type CompletedJob struct {
 	// TriggerKind job trigger kind (schedule, http, websocket...)
 	TriggerKind *JobTriggerKind `json:"trigger_kind,omitempty"`
 
-	// TriggerPath Path of the trigger, schedule or app that started the job, if any
+	// TriggerPath Path of the trigger, schedule or app that started the job, or the id of the job that did, if any
 	TriggerPath          *string         `json:"trigger_path,omitempty"`
 	VisibleToOwner       bool            `json:"visible_to_owner"`
 	Worker               *string         `json:"worker,omitempty"`
@@ -4356,13 +4365,25 @@ type EmbedTokenResponse struct {
 	// Token Scoped token for the app. For sandboxed low-code apps this is the embed token handed to the opaque iframe. For a raw app it is the viewer-scoped frontend SDK token, returned only when the app is sandboxed, its policy declares frontend_sdk_scopes, and the request carries sdk_consent=true. Absent for anonymous viewers and whenever no token is needed.
 	Token *string `json:"token"`
 
-	// TrustPrompt Set when the app runs with this viewer's session and the viewer did not deploy its live version: 1.908.1 its code runs, or to open it isolated.
+	// TrustPrompt Set when the app runs with this viewer's session and the viewer did not deploy its live version (on the cloud, also when they did): the viewer is asked before its code runs, or to open it isolated.
 	TrustPrompt *struct {
 		DeployedBy string `json:"deployed_by"`
 
-		// Version The live app version; an answer is remembered per version.
+		// DeployedByViewer The version is attributed to the viewer (asked about on the cloud only); the answer then holds for this version.
+		DeployedByViewer *bool `json:"deployed_by_viewer,omitempty"`
+
+		// DeployerKey The deploying member's account, which a reused username never repeats; an answer is remembered under it. Absent when that account is gone or disabled, or is the viewer's own, and the answer is then kept for this version.
+		DeployerKey *string `json:"deployer_key,omitempty"`
+
+		// Version The live app version.
 		Version int `json:"version"`
+
+		// WorksIsolated The app's code shows no use of what only the page's origin gives: the viewer opens it isolated without asking.
+		WorksIsolated bool `json:"works_isolated"`
 	} `json:"trust_prompt"`
+
+	// TrustVersion The app version trust_prompt (or its absence) was decided on, when the app renders with the viewer's session. The viewer renders that version only, and asks again for any other.
+	TrustVersion *int `json:"trust_version"`
 
 	// ViewerEmail The caller's own email, returned alongside sdk_scopes and trust_prompt so the viewer can key its stored answer per person.
 	ViewerEmail *string `json:"viewer_email"`
@@ -5666,7 +5687,10 @@ type Input struct {
 	Id        string    `json:"id"`
 	IsPublic  bool      `json:"is_public"`
 	Name      string    `json:"name"`
-	Success   *bool     `json:"success,omitempty"`
+
+	// Resolved A failed run that was marked as handled.
+	Resolved *bool `json:"resolved,omitempty"`
+	Success  *bool `json:"success,omitempty"`
 }
 
 // InputTransform Maps input parameters for a step. Can be a static value or a JavaScript expression that references previous results or flow inputs
@@ -5821,7 +5845,7 @@ type Job0 struct {
 	// TriggerKind job trigger kind (schedule, http, websocket...)
 	TriggerKind *JobTriggerKind `json:"trigger_kind,omitempty"`
 
-	// TriggerPath Path of the trigger, schedule or app that started the job, if any
+	// TriggerPath Path of the trigger, schedule or app that started the job, or the id of the job that did, if any
 	TriggerPath          *string         `json:"trigger_path,omitempty"`
 	Type                 *Job0Type       `json:"type,omitempty"`
 	VisibleToOwner       bool            `json:"visible_to_owner"`
@@ -5890,7 +5914,7 @@ type Job1 struct {
 	// TriggerKind job trigger kind (schedule, http, websocket...)
 	TriggerKind *JobTriggerKind `json:"trigger_kind,omitempty"`
 
-	// TriggerPath Path of the trigger, schedule or app that started the job, if any
+	// TriggerPath Path of the trigger, schedule or app that started the job, or the id of the job that did, if any
 	TriggerPath          *string         `json:"trigger_path,omitempty"`
 	Type                 *Job1Type       `json:"type,omitempty"`
 	VisibleToOwner       bool            `json:"visible_to_owner"`
@@ -6147,13 +6171,18 @@ type ListableVariable struct {
 	// IsDraft True when the authed user has a per-user draft at this path
 	// (over a deployed row or a synthesized draft-only row).
 	// Frontend appends a `*` to the displayed name.
-	IsDraft         *bool      `json:"is_draft,omitempty"`
-	IsExpired       *bool      `json:"is_expired,omitempty"`
-	IsLinked        *bool      `json:"is_linked,omitempty"`
-	IsOauth         *bool      `json:"is_oauth,omitempty"`
-	IsRefreshed     *bool      `json:"is_refreshed,omitempty"`
-	IsSecret        bool       `json:"is_secret"`
-	Labels          *[]string  `json:"labels,omitempty"`
+	IsDraft   *bool `json:"is_draft,omitempty"`
+	IsExpired *bool `json:"is_expired,omitempty"`
+
+	// IsLinked A resource owns this variable, at the variable's own path or as one of its `<resource path>_<field>` secrets
+	IsLinked    *bool     `json:"is_linked,omitempty"`
+	IsOauth     *bool     `json:"is_oauth,omitempty"`
+	IsRefreshed *bool     `json:"is_refreshed,omitempty"`
+	IsSecret    bool      `json:"is_secret"`
+	Labels      *[]string `json:"labels,omitempty"`
+
+	// LinkedResource Path of the resource that owns this variable, when is_linked
+	LinkedResource  *string    `json:"linked_resource,omitempty"`
 	Path            string     `json:"path"`
 	RefreshError    *string    `json:"refresh_error,omitempty"`
 	Value           *string    `json:"value,omitempty"`
@@ -7802,7 +7831,7 @@ type QueuedJob struct {
 	// TriggerKind job trigger kind (schedule, http, websocket...)
 	TriggerKind *JobTriggerKind `json:"trigger_kind,omitempty"`
 
-	// TriggerPath Path of the trigger, schedule or app that started the job, if any
+	// TriggerPath Path of the trigger, schedule or app that started the job, or the id of the job that did, if any
 	TriggerPath          *string         `json:"trigger_path,omitempty"`
 	VisibleToOwner       bool            `json:"visible_to_owner"`
 	Worker               *string         `json:"worker,omitempty"`
@@ -7898,7 +7927,10 @@ type RemoteDeployTarget struct {
 
 // ResourceType defines model for ResourceType.
 type ResourceType struct {
-	CreatedBy   *string `json:"created_by,omitempty"`
+	CreatedBy *string `json:"created_by,omitempty"`
+
+	// Deprecated Set by the hub sync for a type the hub has deprecated; its description names the replacement. Absent when false.
+	Deprecated  *bool   `json:"deprecated,omitempty"`
 	Description *string `json:"description,omitempty"`
 
 	// DisplayName The name the product goes by, e.g. "Google Sheets" for gsheets. Absent where nobody named the type.
@@ -7996,7 +8028,10 @@ type RoleCapabilities struct {
 	Flows AuthorLevel `json:"flows"`
 
 	// Fork Fork the workspace.
-	Fork            bool `json:"fork"`
+	Fork bool `json:"fork"`
+
+	// ForkData Fork with the rows of data tables, not only their schema. Withheld unless set; an admin always holds it. Never covers a data table under roles.
+	ForkData        bool `json:"fork_data"`
 	ManageSchedules bool `json:"manage_schedules"`
 	ManageTriggers  bool `json:"manage_triggers"`
 
@@ -8016,6 +8051,7 @@ type RoleCapabilitiesPatch struct {
 	// Flows How much of a kind of runnable a role may author. `compose` assembles already-deployed runnables with no code of one's own.
 	Flows           *AuthorLevel     `json:"flows,omitempty"`
 	Fork            *bool            `json:"fork,omitempty"`
+	ForkData        *bool            `json:"fork_data,omitempty"`
 	ManageSchedules *bool            `json:"manage_schedules,omitempty"`
 	ManageTriggers  *bool            `json:"manage_triggers,omitempty"`
 	Run             *bool            `json:"run,omitempty"`
@@ -11791,6 +11827,12 @@ type CreateAppRawSourceJSONBody struct {
 	} `json:"value"`
 }
 
+// GetAppEditorTrustParams defines parameters for GetAppEditorTrust.
+type GetAppEditorTrustParams struct {
+	// Version the app version the editor loaded; the live version when omitted
+	Version *int `form:"version,omitempty" json:"version,omitempty"`
+}
+
 // GetAppEmbedTokenByPathParams defines parameters for GetAppEmbedTokenByPath.
 type GetAppEmbedTokenByPathParams struct {
 	// SdkConsent Raw apps: the viewer confirmed the frontend-SDK permissions consent banner, so the viewer-scoped SDK token may actually be minted. Without it the response only advertises the declared sdk_scopes.
@@ -13044,6 +13086,9 @@ type GetGithubAppRepoArchiveParams struct {
 // GetGithubAppTokenJSONBody defines parameters for GetGithubAppToken.
 type GetGithubAppTokenJSONBody struct {
 	JobToken string `json:"job_token"`
+
+	// RepoUrl the repository url the job holds; the credential is issued only when the repository resource names this same url
+	RepoUrl *string `json:"repo_url,omitempty"`
 }
 
 // AddUserToGroupJSONBody defines parameters for AddUserToGroup.
@@ -21622,6 +21667,9 @@ type ClientInterface interface {
 	// DeleteApp request
 	DeleteApp(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetAppEditorTrust request
+	GetAppEditorTrust(ctx context.Context, workspace WorkspaceId, path ScriptPath, params *GetAppEditorTrustParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetAppEmbedTokenByPath request
 	GetAppEmbedTokenByPath(ctx context.Context, workspace WorkspaceId, path ScriptPath, params *GetAppEmbedTokenByPathParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -28799,6 +28847,18 @@ func (c *Client) CustomPathExists(ctx context.Context, workspace WorkspaceId, cu
 
 func (c *Client) DeleteApp(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDeleteAppRequest(c.Server, workspace, path)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetAppEditorTrust(ctx context.Context, workspace WorkspaceId, path ScriptPath, params *GetAppEditorTrustParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAppEditorTrustRequest(c.Server, workspace, path, params)
 	if err != nil {
 		return nil, err
 	}
@@ -52470,6 +52530,69 @@ func NewDeleteAppRequest(server string, workspace WorkspaceId, path Path) (*http
 	}
 
 	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetAppEditorTrustRequest generates requests for GetAppEditorTrust
+func NewGetAppEditorTrustRequest(server string, workspace WorkspaceId, path ScriptPath, params *GetAppEditorTrustParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "path", runtime.ParamLocationPath, path)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/apps/editor_trust/p/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Version != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "version", runtime.ParamLocationQuery, *params.Version); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -101433,6 +101556,9 @@ type ClientWithResponsesInterface interface {
 	// DeleteAppWithResponse request
 	DeleteAppWithResponse(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*DeleteAppResponse, error)
 
+	// GetAppEditorTrustWithResponse request
+	GetAppEditorTrustWithResponse(ctx context.Context, workspace WorkspaceId, path ScriptPath, params *GetAppEditorTrustParams, reqEditors ...RequestEditorFn) (*GetAppEditorTrustResponse, error)
+
 	// GetAppEmbedTokenByPathWithResponse request
 	GetAppEmbedTokenByPathWithResponse(ctx context.Context, workspace WorkspaceId, path ScriptPath, params *GetAppEmbedTokenByPathParams, reqEditors ...RequestEditorFn) (*GetAppEmbedTokenByPathResponse, error)
 
@@ -110776,6 +110902,50 @@ func (r DeleteAppResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r DeleteAppResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetAppEditorTrustResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// TrustPrompt Set when the caller did not deploy the version, or on the cloud when they did and the app is not sandboxed. The answer is remembered per deployer, shared with the viewer's prompt; for a version of the caller's own, per version.
+		TrustPrompt *struct {
+			DeployedBy string `json:"deployed_by"`
+
+			// DeployedByViewer The version is attributed to the caller (asked about on the cloud only); the answer then holds for this version.
+			DeployedByViewer *bool `json:"deployed_by_viewer,omitempty"`
+
+			// DeployerKey The deploying member's account, which a reused username never repeats. Absent when that account is gone, disabled or the caller's own.
+			DeployerKey *string `json:"deployer_key,omitempty"`
+			Version     int     `json:"version"`
+
+			// WorksIsolated The app's code shows no use of what only the page's origin gives, so it is opened isolated without asking.
+			WorksIsolated bool `json:"works_isolated"`
+		} `json:"trust_prompt,omitempty"`
+
+		// Version The version this answer is about.
+		Version     *int   `json:"version,omitempty"`
+		ViewerEmail string `json:"viewer_email"`
+
+		// ViewerIsolates Whether the app viewer renders this app isolated for the caller.
+		ViewerIsolates bool `json:"viewer_isolates"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAppEditorTrustResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAppEditorTrustResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -123274,6 +123444,11 @@ type TriggerCiTestsBatchResponse struct {
 	JSON200      *struct {
 		JobIds  []openapi_types.UUID `json:"job_ids"`
 		Pending []string             `json:"pending"`
+		Skipped []struct {
+			Reason         string `json:"reason"`
+			TestScriptPath string `json:"test_script_path"`
+			TestedItem     string `json:"tested_item"`
+		} `json:"skipped"`
 	}
 }
 
@@ -124485,12 +124660,17 @@ type GetVariableResponse struct {
 		InheritedLabels *[]string `json:"inherited_labels,omitempty"`
 		IsDraft         bool      `json:"is_draft"`
 		IsExpired       *bool     `json:"is_expired,omitempty"`
-		IsLinked        *bool     `json:"is_linked,omitempty"`
-		IsOauth         *bool     `json:"is_oauth,omitempty"`
-		IsRefreshed     *bool     `json:"is_refreshed,omitempty"`
-		IsSecret        bool      `json:"is_secret"`
-		Labels          *[]string `json:"labels,omitempty"`
-		NoDeployed      *bool     `json:"no_deployed,omitempty"`
+
+		// IsLinked A resource owns this variable, at the variable's own path or as one of its `<resource path>_<field>` secrets
+		IsLinked    *bool     `json:"is_linked,omitempty"`
+		IsOauth     *bool     `json:"is_oauth,omitempty"`
+		IsRefreshed *bool     `json:"is_refreshed,omitempty"`
+		IsSecret    bool      `json:"is_secret"`
+		Labels      *[]string `json:"labels,omitempty"`
+
+		// LinkedResource Path of the resource that owns this variable, when is_linked
+		LinkedResource *string `json:"linked_resource,omitempty"`
+		NoDeployed     *bool   `json:"no_deployed,omitempty"`
 
 		// OtherDraftsUsers Other workspace users (and the legacy NULL-email row, if any)
 		// with a saved draft at the same path. Populated only on the
@@ -126920,10 +127100,13 @@ type GetSettingsResponse struct {
 		// PublicAppExecutionLimitPerMinute Rate limit for public app executions per minute per server. NULL or 0 means disabled.
 		PublicAppExecutionLimitPerMinute *int    `json:"public_app_execution_limit_per_minute,omitempty"`
 		SlackCommandScript               *string `json:"slack_command_script,omitempty"`
-		SlackName                        *string `json:"slack_name,omitempty"`
-		SlackOauthClientId               *string `json:"slack_oauth_client_id,omitempty"`
-		SlackOauthClientSecret           *string `json:"slack_oauth_client_secret,omitempty"`
-		SlackTeamId                      *string `json:"slack_team_id,omitempty"`
+
+		// SlackConnectionNotice Why Slack needs to be reconnected, until it is.
+		SlackConnectionNotice  *string `json:"slack_connection_notice,omitempty"`
+		SlackName              *string `json:"slack_name,omitempty"`
+		SlackOauthClientId     *string `json:"slack_oauth_client_id,omitempty"`
+		SlackOauthClientSecret *string `json:"slack_oauth_client_secret,omitempty"`
+		SlackTeamId            *string `json:"slack_team_id,omitempty"`
 
 		// SuccessHandler Configuration for the workspace success handler
 		SuccessHandler     *SuccessHandlerConfig `json:"success_handler,omitempty"`
@@ -131917,6 +132100,15 @@ func (c *ClientWithResponses) DeleteAppWithResponse(ctx context.Context, workspa
 		return nil, err
 	}
 	return ParseDeleteAppResponse(rsp)
+}
+
+// GetAppEditorTrustWithResponse request returning *GetAppEditorTrustResponse
+func (c *ClientWithResponses) GetAppEditorTrustWithResponse(ctx context.Context, workspace WorkspaceId, path ScriptPath, params *GetAppEditorTrustParams, reqEditors ...RequestEditorFn) (*GetAppEditorTrustResponse, error) {
+	rsp, err := c.GetAppEditorTrust(ctx, workspace, path, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAppEditorTrustResponse(rsp)
 }
 
 // GetAppEmbedTokenByPathWithResponse request returning *GetAppEmbedTokenByPathResponse
@@ -147471,6 +147663,54 @@ func ParseDeleteAppResponse(rsp *http.Response) (*DeleteAppResponse, error) {
 	return response, nil
 }
 
+// ParseGetAppEditorTrustResponse parses an HTTP response from a GetAppEditorTrustWithResponse call
+func ParseGetAppEditorTrustResponse(rsp *http.Response) (*GetAppEditorTrustResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAppEditorTrustResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// TrustPrompt Set when the caller did not deploy the version, or on the cloud when they did and the app is not sandboxed. The answer is remembered per deployer, shared with the viewer's prompt; for a version of the caller's own, per version.
+			TrustPrompt *struct {
+				DeployedBy string `json:"deployed_by"`
+
+				// DeployedByViewer The version is attributed to the caller (asked about on the cloud only); the answer then holds for this version.
+				DeployedByViewer *bool `json:"deployed_by_viewer,omitempty"`
+
+				// DeployerKey The deploying member's account, which a reused username never repeats. Absent when that account is gone, disabled or the caller's own.
+				DeployerKey *string `json:"deployer_key,omitempty"`
+				Version     int     `json:"version"`
+
+				// WorksIsolated The app's code shows no use of what only the page's origin gives, so it is opened isolated without asking.
+				WorksIsolated bool `json:"works_isolated"`
+			} `json:"trust_prompt,omitempty"`
+
+			// Version The version this answer is about.
+			Version     *int   `json:"version,omitempty"`
+			ViewerEmail string `json:"viewer_email"`
+
+			// ViewerIsolates Whether the app viewer renders this app isolated for the caller.
+			ViewerIsolates bool `json:"viewer_isolates"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetAppEmbedTokenByPathResponse parses an HTTP response from a GetAppEmbedTokenByPathWithResponse call
 func ParseGetAppEmbedTokenByPathResponse(rsp *http.Response) (*GetAppEmbedTokenByPathResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -160028,6 +160268,11 @@ func ParseTriggerCiTestsBatchResponse(rsp *http.Response) (*TriggerCiTestsBatchR
 		var dest struct {
 			JobIds  []openapi_types.UUID `json:"job_ids"`
 			Pending []string             `json:"pending"`
+			Skipped []struct {
+				Reason         string `json:"reason"`
+				TestScriptPath string `json:"test_script_path"`
+				TestedItem     string `json:"tested_item"`
+			} `json:"skipped"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -161250,12 +161495,17 @@ func ParseGetVariableResponse(rsp *http.Response) (*GetVariableResponse, error) 
 			InheritedLabels *[]string `json:"inherited_labels,omitempty"`
 			IsDraft         bool      `json:"is_draft"`
 			IsExpired       *bool     `json:"is_expired,omitempty"`
-			IsLinked        *bool     `json:"is_linked,omitempty"`
-			IsOauth         *bool     `json:"is_oauth,omitempty"`
-			IsRefreshed     *bool     `json:"is_refreshed,omitempty"`
-			IsSecret        bool      `json:"is_secret"`
-			Labels          *[]string `json:"labels,omitempty"`
-			NoDeployed      *bool     `json:"no_deployed,omitempty"`
+
+			// IsLinked A resource owns this variable, at the variable's own path or as one of its `<resource path>_<field>` secrets
+			IsLinked    *bool     `json:"is_linked,omitempty"`
+			IsOauth     *bool     `json:"is_oauth,omitempty"`
+			IsRefreshed *bool     `json:"is_refreshed,omitempty"`
+			IsSecret    bool      `json:"is_secret"`
+			Labels      *[]string `json:"labels,omitempty"`
+
+			// LinkedResource Path of the resource that owns this variable, when is_linked
+			LinkedResource *string `json:"linked_resource,omitempty"`
+			NoDeployed     *bool   `json:"no_deployed,omitempty"`
 
 			// OtherDraftsUsers Other workspace users (and the legacy NULL-email row, if any)
 			// with a saved draft at the same path. Populated only on the
@@ -163710,10 +163960,13 @@ func ParseGetSettingsResponse(rsp *http.Response) (*GetSettingsResponse, error) 
 			// PublicAppExecutionLimitPerMinute Rate limit for public app executions per minute per server. NULL or 0 means disabled.
 			PublicAppExecutionLimitPerMinute *int    `json:"public_app_execution_limit_per_minute,omitempty"`
 			SlackCommandScript               *string `json:"slack_command_script,omitempty"`
-			SlackName                        *string `json:"slack_name,omitempty"`
-			SlackOauthClientId               *string `json:"slack_oauth_client_id,omitempty"`
-			SlackOauthClientSecret           *string `json:"slack_oauth_client_secret,omitempty"`
-			SlackTeamId                      *string `json:"slack_team_id,omitempty"`
+
+			// SlackConnectionNotice Why Slack needs to be reconnected, until it is.
+			SlackConnectionNotice  *string `json:"slack_connection_notice,omitempty"`
+			SlackName              *string `json:"slack_name,omitempty"`
+			SlackOauthClientId     *string `json:"slack_oauth_client_id,omitempty"`
+			SlackOauthClientSecret *string `json:"slack_oauth_client_secret,omitempty"`
+			SlackTeamId            *string `json:"slack_team_id,omitempty"`
 
 			// SuccessHandler Configuration for the workspace success handler
 			SuccessHandler     *SuccessHandlerConfig `json:"success_handler,omitempty"`
