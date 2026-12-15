@@ -440,6 +440,13 @@ const (
 	EffectiveRoleSourceWorkspace EffectiveRoleSource = "workspace"
 )
 
+// Defines values for EmailDomainCheckStepStatus.
+const (
+	EmailDomainCheckStepStatusError   EmailDomainCheckStepStatus = "error"
+	EmailDomainCheckStepStatusOk      EmailDomainCheckStepStatus = "ok"
+	EmailDomainCheckStepStatusWarning EmailDomainCheckStepStatus = "warning"
+)
+
 // Defines values for EvalSubjectKind.
 const (
 	EvalSubjectKindAgent        EvalSubjectKind = "agent"
@@ -4330,6 +4337,22 @@ type EffectiveRole struct {
 
 // EffectiveRoleSource defines model for EffectiveRole.Source.
 type EffectiveRoleSource string
+
+// EmailDomainCheckStep defines model for EmailDomainCheckStep.
+type EmailDomainCheckStep struct {
+	Label   string                     `json:"label"`
+	Message string                     `json:"message"`
+	Status  EmailDomainCheckStepStatus `json:"status"`
+}
+
+// EmailDomainCheckStepStatus defines model for EmailDomainCheckStep.Status.
+type EmailDomainCheckStepStatus string
+
+// EmailDomainTest defines model for EmailDomainTest.
+type EmailDomainTest struct {
+	Address string             `json:"address"`
+	Id      openapi_types.UUID `json:"id"`
+}
 
 // EmailTrigger defines model for EmailTrigger.
 type EmailTrigger = TriggerExtraProperty
@@ -11066,6 +11089,11 @@ type RunAuditLogsS3BackfillJSONBody struct {
 	To time.Time `json:"to"`
 }
 
+// CheckEmailDomainJSONBody defines parameters for CheckEmailDomain.
+type CheckEmailDomainJSONBody struct {
+	Domain string `json:"domain"`
+}
+
 // GetCriticalAlertsParams defines parameters for GetCriticalAlerts.
 type GetCriticalAlertsParams struct {
 	Page         *int  `form:"page,omitempty" json:"page,omitempty"`
@@ -16864,6 +16892,9 @@ type PreviewScheduleJSONRequestBody PreviewScheduleJSONBody
 // RunAuditLogsS3BackfillJSONRequestBody defines body for RunAuditLogsS3Backfill for application/json ContentType.
 type RunAuditLogsS3BackfillJSONRequestBody RunAuditLogsS3BackfillJSONBody
 
+// CheckEmailDomainJSONRequestBody defines body for CheckEmailDomain for application/json ContentType.
+type CheckEmailDomainJSONRequestBody CheckEmailDomainJSONBody
+
 // CreateInstanceDatatableRoleJSONRequestBody defines body for CreateInstanceDatatableRole for application/json ContentType.
 type CreateInstanceDatatableRoleJSONRequestBody CreateInstanceDatatableRoleJSONBody
 
@@ -21006,6 +21037,11 @@ type ClientInterface interface {
 	// GetAuditLogsS3Status request
 	GetAuditLogsS3Status(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CheckEmailDomainWithBody request with any body
+	CheckEmailDomainWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CheckEmailDomain(ctx context.Context, body CheckEmailDomainJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetClientIpDiagnostics request
 	GetClientIpDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -21042,6 +21078,12 @@ type ClientInterface interface {
 
 	// DropCustomInstanceDb request
 	DropCustomInstanceDb(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// StartEmailDomainTest request
+	StartEmailDomainTest(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetEmailDomainTestEmail request
+	GetEmailDomainTestEmail(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListExternalInstancePgDatabases request
 	ListExternalInstancePgDatabases(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -25929,6 +25971,30 @@ func (c *Client) GetAuditLogsS3Status(ctx context.Context, reqEditors ...Request
 	return c.Client.Do(req)
 }
 
+func (c *Client) CheckEmailDomainWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCheckEmailDomainRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CheckEmailDomain(ctx context.Context, body CheckEmailDomainJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCheckEmailDomainRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) GetClientIpDiagnostics(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetClientIpDiagnosticsRequest(c.Server)
 	if err != nil {
@@ -26075,6 +26141,30 @@ func (c *Client) UpdateInstanceDatatableRole(ctx context.Context, id string, bod
 
 func (c *Client) DropCustomInstanceDb(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDropCustomInstanceDbRequest(c.Server, name)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) StartEmailDomainTest(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewStartEmailDomainTestRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetEmailDomainTestEmail(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetEmailDomainTestEmailRequest(c.Server, id)
 	if err != nil {
 		return nil, err
 	}
@@ -44929,6 +45019,46 @@ func NewGetAuditLogsS3StatusRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewCheckEmailDomainRequest calls the generic CheckEmailDomain builder with application/json body
+func NewCheckEmailDomainRequest(server string, body CheckEmailDomainJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCheckEmailDomainRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCheckEmailDomainRequestWithBody generates requests for CheckEmailDomain with any type of body
+func NewCheckEmailDomainRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/settings/check_email_domain")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetClientIpDiagnosticsRequest generates requests for GetClientIpDiagnostics
 func NewGetClientIpDiagnosticsRequest(server string) (*http.Request, error) {
 	var err error
@@ -45371,6 +45501,67 @@ func NewDropCustomInstanceDbRequest(server string, name string) (*http.Request, 
 	}
 
 	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewStartEmailDomainTestRequest generates requests for StartEmailDomainTest
+func NewStartEmailDomainTestRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/settings/email_domain_test")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetEmailDomainTestEmailRequest generates requests for GetEmailDomainTestEmail
+func NewGetEmailDomainTestEmailRequest(server string, id openapi_types.UUID) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "id", runtime.ParamLocationPath, id)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/settings/email_domain_test/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -100895,6 +101086,11 @@ type ClientWithResponsesInterface interface {
 	// GetAuditLogsS3StatusWithResponse request
 	GetAuditLogsS3StatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAuditLogsS3StatusResponse, error)
 
+	// CheckEmailDomainWithBodyWithResponse request with any body
+	CheckEmailDomainWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CheckEmailDomainResponse, error)
+
+	CheckEmailDomainWithResponse(ctx context.Context, body CheckEmailDomainJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckEmailDomainResponse, error)
+
 	// GetClientIpDiagnosticsWithResponse request
 	GetClientIpDiagnosticsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetClientIpDiagnosticsResponse, error)
 
@@ -100931,6 +101127,12 @@ type ClientWithResponsesInterface interface {
 
 	// DropCustomInstanceDbWithResponse request
 	DropCustomInstanceDbWithResponse(ctx context.Context, name string, reqEditors ...RequestEditorFn) (*DropCustomInstanceDbResponse, error)
+
+	// StartEmailDomainTestWithResponse request
+	StartEmailDomainTestWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*StartEmailDomainTestResponse, error)
+
+	// GetEmailDomainTestEmailWithResponse request
+	GetEmailDomainTestEmailWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetEmailDomainTestEmailResponse, error)
 
 	// ListExternalInstancePgDatabasesWithResponse request
 	ListExternalInstancePgDatabasesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListExternalInstancePgDatabasesResponse, error)
@@ -106784,6 +106986,28 @@ func (r GetAuditLogsS3StatusResponse) StatusCode() int {
 	return 0
 }
 
+type CheckEmailDomainResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]EmailDomainCheckStep
+}
+
+// Status returns HTTPResponse.Status
+func (r CheckEmailDomainResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CheckEmailDomainResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type GetClientIpDiagnosticsResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -107027,6 +107251,53 @@ func (r DropCustomInstanceDbResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r DropCustomInstanceDbResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type StartEmailDomainTestResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *EmailDomainTest
+}
+
+// Status returns HTTPResponse.Status
+func (r StartEmailDomainTestResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r StartEmailDomainTestResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetEmailDomainTestEmailResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		From       string    `json:"from"`
+		ReceivedAt time.Time `json:"received_at"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetEmailDomainTestEmailResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetEmailDomainTestEmailResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -129977,6 +130248,23 @@ func (c *ClientWithResponses) GetAuditLogsS3StatusWithResponse(ctx context.Conte
 	return ParseGetAuditLogsS3StatusResponse(rsp)
 }
 
+// CheckEmailDomainWithBodyWithResponse request with arbitrary body returning *CheckEmailDomainResponse
+func (c *ClientWithResponses) CheckEmailDomainWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CheckEmailDomainResponse, error) {
+	rsp, err := c.CheckEmailDomainWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCheckEmailDomainResponse(rsp)
+}
+
+func (c *ClientWithResponses) CheckEmailDomainWithResponse(ctx context.Context, body CheckEmailDomainJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckEmailDomainResponse, error) {
+	rsp, err := c.CheckEmailDomain(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCheckEmailDomainResponse(rsp)
+}
+
 // GetClientIpDiagnosticsWithResponse request returning *GetClientIpDiagnosticsResponse
 func (c *ClientWithResponses) GetClientIpDiagnosticsWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetClientIpDiagnosticsResponse, error) {
 	rsp, err := c.GetClientIpDiagnostics(ctx, reqEditors...)
@@ -130090,6 +130378,24 @@ func (c *ClientWithResponses) DropCustomInstanceDbWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseDropCustomInstanceDbResponse(rsp)
+}
+
+// StartEmailDomainTestWithResponse request returning *StartEmailDomainTestResponse
+func (c *ClientWithResponses) StartEmailDomainTestWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*StartEmailDomainTestResponse, error) {
+	rsp, err := c.StartEmailDomainTest(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseStartEmailDomainTestResponse(rsp)
+}
+
+// GetEmailDomainTestEmailWithResponse request returning *GetEmailDomainTestEmailResponse
+func (c *ClientWithResponses) GetEmailDomainTestEmailWithResponse(ctx context.Context, id openapi_types.UUID, reqEditors ...RequestEditorFn) (*GetEmailDomainTestEmailResponse, error) {
+	rsp, err := c.GetEmailDomainTestEmail(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetEmailDomainTestEmailResponse(rsp)
 }
 
 // ListExternalInstancePgDatabasesWithResponse request returning *ListExternalInstancePgDatabasesResponse
@@ -143461,6 +143767,32 @@ func ParseGetAuditLogsS3StatusResponse(rsp *http.Response) (*GetAuditLogsS3Statu
 	return response, nil
 }
 
+// ParseCheckEmailDomainResponse parses an HTTP response from a CheckEmailDomainWithResponse call
+func ParseCheckEmailDomainResponse(rsp *http.Response) (*CheckEmailDomainResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CheckEmailDomainResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []EmailDomainCheckStep
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetClientIpDiagnosticsResponse parses an HTTP response from a GetClientIpDiagnosticsWithResponse call
 func ParseGetClientIpDiagnosticsResponse(rsp *http.Response) (*GetClientIpDiagnosticsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -143722,6 +144054,61 @@ func ParseDropCustomInstanceDbResponse(rsp *http.Response) (*DropCustomInstanceD
 	response := &DropCustomInstanceDbResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseStartEmailDomainTestResponse parses an HTTP response from a StartEmailDomainTestWithResponse call
+func ParseStartEmailDomainTestResponse(rsp *http.Response) (*StartEmailDomainTestResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &StartEmailDomainTestResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest EmailDomainTest
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetEmailDomainTestEmailResponse parses an HTTP response from a GetEmailDomainTestEmailWithResponse call
+func ParseGetEmailDomainTestEmailResponse(rsp *http.Response) (*GetEmailDomainTestEmailResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetEmailDomainTestEmailResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			From       string    `json:"from"`
+			ReceivedAt time.Time `json:"received_at"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
 	}
 
 	return response, nil
