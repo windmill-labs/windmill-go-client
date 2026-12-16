@@ -62,8 +62,9 @@ const (
 
 // Defines values for AITokenUsageBucketSource.
 const (
-	AITokenUsageBucketSourceAgent AITokenUsageBucketSource = "agent"
-	AITokenUsageBucketSourceChat  AITokenUsageBucketSource = "chat"
+	AITokenUsageBucketSourceAgent  AITokenUsageBucketSource = "agent"
+	AITokenUsageBucketSourceChat   AITokenUsageBucketSource = "chat"
+	AITokenUsageBucketSourceScript AITokenUsageBucketSource = "script"
 )
 
 // Defines values for AIWebSearchConfigProvider.
@@ -1681,8 +1682,9 @@ const (
 
 // Defines values for ListAiUsageParamsSource.
 const (
-	ListAiUsageParamsSourceAgent ListAiUsageParamsSource = "agent"
-	ListAiUsageParamsSourceChat  ListAiUsageParamsSource = "chat"
+	ListAiUsageParamsSourceAgent  ListAiUsageParamsSource = "agent"
+	ListAiUsageParamsSourceChat   ListAiUsageParamsSource = "chat"
+	ListAiUsageParamsSourceScript ListAiUsageParamsSource = "script"
 )
 
 // Defines values for RecentScorersParamsKind.
@@ -2053,7 +2055,7 @@ type AISessionBackupPush struct {
 
 // AITokenUsageBucket defines model for AITokenUsageBucket.
 type AITokenUsageBucket struct {
-	// Agent the saved agent the step ran as, empty for an inline step, when grouping by agent; empty otherwise
+	// Agent when grouping by agent, the saved agent the step ran as (empty for an inline step), or for a script row `script:<path>` or `app:<path>`, empty for an inline script; empty otherwise
 	Agent            string `json:"agent"`
 	CacheReadTokens  int    `json:"cache_read_tokens"`
 	CacheWriteTokens int    `json:"cache_write_tokens"`
@@ -11586,7 +11588,7 @@ type ListAiUsageParams struct {
 	// Scope workspace-wide usage (admin only) or the calling user's own
 	Scope *ListAiUsageParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
 
-	// Source only the browser AI chat's usage, or only AI agent and decision steps'; both when omitted
+	// Source only the browser AI chat's usage, only AI agent and decision steps', or only scripts' calls through the SDK; all when omitted
 	Source *ListAiUsageParamsSource `form:"source,omitempty" json:"source,omitempty"`
 }
 
@@ -13818,6 +13820,21 @@ type GetDbtRunGraphParams struct {
 
 // DeleteJobsJSONBody defines parameters for DeleteJobs.
 type DeleteJobsJSONBody = []openapi_types.UUID
+
+// GetDynamicSelectApprovalParams defines parameters for GetDynamicSelectApproval.
+type GetDynamicSelectApprovalParams struct {
+	Path         string       `form:"path" json:"path"`
+	RunnableKind RunnableKind `form:"runnable_kind" json:"runnable_kind"`
+}
+
+// ApproveDynamicSelectJSONBody defines parameters for ApproveDynamicSelect.
+type ApproveDynamicSelectJSONBody struct {
+	Path         string       `json:"path"`
+	RunnableKind RunnableKind `json:"runnable_kind"`
+
+	// Version the version read from getDynamicSelectApproval
+	Version string `json:"version"`
+}
 
 // ResumeSuspendedFlowAsOwnerJSONBody defines parameters for ResumeSuspendedFlowAsOwner.
 type ResumeSuspendedFlowAsOwnerJSONBody = map[string]interface{}
@@ -17380,6 +17397,9 @@ type UnresolveCompletedJobsJSONRequestBody UnresolveCompletedJobsJSONBody
 
 // DeleteJobsJSONRequestBody defines body for DeleteJobs for application/json ContentType.
 type DeleteJobsJSONRequestBody = DeleteJobsJSONBody
+
+// ApproveDynamicSelectJSONRequestBody defines body for ApproveDynamicSelect for application/json ContentType.
+type ApproveDynamicSelectJSONRequestBody ApproveDynamicSelectJSONBody
 
 // ResumeSuspendedFlowAsOwnerJSONRequestBody defines body for ResumeSuspendedFlowAsOwner for application/json ContentType.
 type ResumeSuspendedFlowAsOwnerJSONRequestBody = ResumeSuspendedFlowAsOwnerJSONBody
@@ -22618,6 +22638,14 @@ type ClientInterface interface {
 	DeleteJobsWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	DeleteJobs(ctx context.Context, workspace WorkspaceId, body DeleteJobsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetDynamicSelectApproval request
+	GetDynamicSelectApproval(ctx context.Context, workspace WorkspaceId, params *GetDynamicSelectApprovalParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApproveDynamicSelectWithBody request with any body
+	ApproveDynamicSelectWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ApproveDynamicSelect(ctx context.Context, workspace WorkspaceId, body ApproveDynamicSelectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetApprovalStepDetail request
 	GetApprovalStepDetail(ctx context.Context, workspace WorkspaceId, jobId openapi_types.UUID, stepId string, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -32933,6 +32961,42 @@ func (c *Client) DeleteJobsWithBody(ctx context.Context, workspace WorkspaceId, 
 
 func (c *Client) DeleteJobs(ctx context.Context, workspace WorkspaceId, body DeleteJobsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDeleteJobsRequest(c.Server, workspace, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetDynamicSelectApproval(ctx context.Context, workspace WorkspaceId, params *GetDynamicSelectApprovalParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetDynamicSelectApprovalRequest(c.Server, workspace, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApproveDynamicSelectWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApproveDynamicSelectRequestWithBody(c.Server, workspace, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApproveDynamicSelect(ctx context.Context, workspace WorkspaceId, body ApproveDynamicSelectJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApproveDynamicSelectRequest(c.Server, workspace, body)
 	if err != nil {
 		return nil, err
 	}
@@ -70233,6 +70297,117 @@ func NewDeleteJobsRequestWithBody(server string, workspace WorkspaceId, contentT
 	return req, nil
 }
 
+// NewGetDynamicSelectApprovalRequest generates requests for GetDynamicSelectApproval
+func NewGetDynamicSelectApprovalRequest(server string, workspace WorkspaceId, params *GetDynamicSelectApprovalParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/jobs/dynamic_select_approval", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "path", runtime.ParamLocationQuery, params.Path); err != nil {
+			return nil, err
+		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+			return nil, err
+		} else {
+			for k, v := range parsed {
+				for _, v2 := range v {
+					queryValues.Add(k, v2)
+				}
+			}
+		}
+
+		if queryFrag, err := runtime.StyleParamWithLocation("form", true, "runnable_kind", runtime.ParamLocationQuery, params.RunnableKind); err != nil {
+			return nil, err
+		} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+			return nil, err
+		} else {
+			for k, v := range parsed {
+				for _, v2 := range v {
+					queryValues.Add(k, v2)
+				}
+			}
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApproveDynamicSelectRequest calls the generic ApproveDynamicSelect builder with application/json body
+func NewApproveDynamicSelectRequest(server string, workspace WorkspaceId, body ApproveDynamicSelectJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewApproveDynamicSelectRequestWithBody(server, workspace, "application/json", bodyReader)
+}
+
+// NewApproveDynamicSelectRequestWithBody generates requests for ApproveDynamicSelect with any type of body
+func NewApproveDynamicSelectRequestWithBody(server string, workspace WorkspaceId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/jobs/dynamic_select_approval", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetApprovalStepDetailRequest generates requests for GetApprovalStepDetail
 func NewGetApprovalStepDetailRequest(server string, workspace WorkspaceId, jobId openapi_types.UUID, stepId string) (*http.Request, error) {
 	var err error
@@ -102668,6 +102843,14 @@ type ClientWithResponsesInterface interface {
 
 	DeleteJobsWithResponse(ctx context.Context, workspace WorkspaceId, body DeleteJobsJSONRequestBody, reqEditors ...RequestEditorFn) (*DeleteJobsResponse, error)
 
+	// GetDynamicSelectApprovalWithResponse request
+	GetDynamicSelectApprovalWithResponse(ctx context.Context, workspace WorkspaceId, params *GetDynamicSelectApprovalParams, reqEditors ...RequestEditorFn) (*GetDynamicSelectApprovalResponse, error)
+
+	// ApproveDynamicSelectWithBodyWithResponse request with any body
+	ApproveDynamicSelectWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApproveDynamicSelectResponse, error)
+
+	ApproveDynamicSelectWithResponse(ctx context.Context, workspace WorkspaceId, body ApproveDynamicSelectJSONRequestBody, reqEditors ...RequestEditorFn) (*ApproveDynamicSelectResponse, error)
+
 	// GetApprovalStepDetailWithResponse request
 	GetApprovalStepDetailWithResponse(ctx context.Context, workspace WorkspaceId, jobId openapi_types.UUID, stepId string, reqEditors ...RequestEditorFn) (*GetApprovalStepDetailResponse, error)
 
@@ -111976,8 +112159,9 @@ type UploadS3FileFromAppResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *struct {
-		DeleteToken string `json:"delete_token"`
-		FileKey     string `json:"file_key"`
+		// DeleteToken deletes the uploaded file; absent when the storage cannot be read to check it
+		DeleteToken *string `json:"delete_token,omitempty"`
+		FileKey     string  `json:"file_key"`
 	}
 }
 
@@ -117188,6 +117372,57 @@ func (r DeleteJobsResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r DeleteJobsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetDynamicSelectApprovalResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Approved bool       `json:"approved"`
+		Author   string     `json:"author"`
+		Code     string     `json:"code"`
+		Language ScriptLang `json:"language"`
+
+		// Version a script hash or flow version id, as a string
+		Version string `json:"version"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetDynamicSelectApprovalResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetDynamicSelectApprovalResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApproveDynamicSelectResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r ApproveDynamicSelectResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApproveDynamicSelectResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -135316,6 +135551,32 @@ func (c *ClientWithResponses) DeleteJobsWithResponse(ctx context.Context, worksp
 	return ParseDeleteJobsResponse(rsp)
 }
 
+// GetDynamicSelectApprovalWithResponse request returning *GetDynamicSelectApprovalResponse
+func (c *ClientWithResponses) GetDynamicSelectApprovalWithResponse(ctx context.Context, workspace WorkspaceId, params *GetDynamicSelectApprovalParams, reqEditors ...RequestEditorFn) (*GetDynamicSelectApprovalResponse, error) {
+	rsp, err := c.GetDynamicSelectApproval(ctx, workspace, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetDynamicSelectApprovalResponse(rsp)
+}
+
+// ApproveDynamicSelectWithBodyWithResponse request with arbitrary body returning *ApproveDynamicSelectResponse
+func (c *ClientWithResponses) ApproveDynamicSelectWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApproveDynamicSelectResponse, error) {
+	rsp, err := c.ApproveDynamicSelectWithBody(ctx, workspace, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApproveDynamicSelectResponse(rsp)
+}
+
+func (c *ClientWithResponses) ApproveDynamicSelectWithResponse(ctx context.Context, workspace WorkspaceId, body ApproveDynamicSelectJSONRequestBody, reqEditors ...RequestEditorFn) (*ApproveDynamicSelectResponse, error) {
+	rsp, err := c.ApproveDynamicSelect(ctx, workspace, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApproveDynamicSelectResponse(rsp)
+}
+
 // GetApprovalStepDetailWithResponse request returning *GetApprovalStepDetailResponse
 func (c *ClientWithResponses) GetApprovalStepDetailWithResponse(ctx context.Context, workspace WorkspaceId, jobId openapi_types.UUID, stepId string, reqEditors ...RequestEditorFn) (*GetApprovalStepDetailResponse, error) {
 	rsp, err := c.GetApprovalStepDetail(ctx, workspace, jobId, stepId, reqEditors...)
@@ -148891,8 +149152,9 @@ func ParseUploadS3FileFromAppResponse(rsp *http.Response) (*UploadS3FileFromAppR
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			DeleteToken string `json:"delete_token"`
-			FileKey     string `json:"file_key"`
+			// DeleteToken deletes the uploaded file; absent when the storage cannot be read to check it
+			DeleteToken *string `json:"delete_token,omitempty"`
+			FileKey     string  `json:"file_key"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -154137,6 +154399,56 @@ func ParseDeleteJobsResponse(rsp *http.Response) (*DeleteJobsResponse, error) {
 	}
 
 	response := &DeleteJobsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetDynamicSelectApprovalResponse parses an HTTP response from a GetDynamicSelectApprovalWithResponse call
+func ParseGetDynamicSelectApprovalResponse(rsp *http.Response) (*GetDynamicSelectApprovalResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetDynamicSelectApprovalResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Approved bool       `json:"approved"`
+			Author   string     `json:"author"`
+			Code     string     `json:"code"`
+			Language ScriptLang `json:"language"`
+
+			// Version a script hash or flow version id, as a string
+			Version string `json:"version"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApproveDynamicSelectResponse parses an HTTP response from a ApproveDynamicSelectWithResponse call
+func ParseApproveDynamicSelectResponse(rsp *http.Response) (*ApproveDynamicSelectResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApproveDynamicSelectResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
