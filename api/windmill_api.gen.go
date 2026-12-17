@@ -292,6 +292,7 @@ const (
 
 // Defines values for ContractWarningKind.
 const (
+	Incomplete                ContractWarningKind = "incomplete"
 	MissingColumn             ContractWarningKind = "missing_column"
 	MissingDimensionColumn    ContractWarningKind = "missing_dimension_column"
 	MissingLineageSource      ContractWarningKind = "missing_lineage_source"
@@ -2353,16 +2354,21 @@ type AppWithLastVersion struct {
 	// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
 	// set the image the app stores under it: setting a Lucide icon keeps the stored image,
 	// and removing the icon (`null`) deletes it.
-	Icon        *AppIcon    `json:"icon,omitempty"`
-	Id          int         `json:"id"`
-	Labels      *[]string   `json:"labels,omitempty"`
-	Path        string      `json:"path"`
-	Policy      Policy      `json:"policy"`
-	RawApp      bool        `json:"raw_app"`
-	Summary     string      `json:"summary"`
-	Value       interface{} `json:"value"`
-	Versions    []int       `json:"versions"`
-	WorkspaceId string      `json:"workspace_id"`
+	Icon   *AppIcon  `json:"icon,omitempty"`
+	Id     int       `json:"id"`
+	Labels *[]string `json:"labels,omitempty"`
+	Path   string    `json:"path"`
+	Policy Policy    `json:"policy"`
+	RawApp bool      `json:"raw_app"`
+
+	// SandboxOptional The app was not isolated when new apps started running isolated, so its deployer may turn
+	// `policy.sandbox` off. Absent means false: the app always runs isolated.
+	// Returned by the get-app-by-path endpoints (full and lite) only.
+	SandboxOptional *bool       `json:"sandbox_optional,omitempty"`
+	Summary         string      `json:"summary"`
+	Value           interface{} `json:"value"`
+	Versions        []int       `json:"versions"`
+	WorkspaceId     string      `json:"workspace_id"`
 }
 
 // AppWithLastVersionExecutionMode defines model for AppWithLastVersion.ExecutionMode.
@@ -4380,6 +4386,13 @@ type EmbedTokenResponse struct {
 
 	// RawApp Raw apps render single-iframe and skip the opaque-viewer indirection and the embed token entirely. A sandboxed one may still carry a token here: the viewer-scoped frontend SDK token, which is a different credential from the low-code embed token.
 	RawApp bool `json:"raw_app"`
+
+	// RunApproval Set when the app's runnables run as this viewer (Viewer mode, or a raw app's frontend SDK token) and the viewer has yet to approve its live version. Read the details and approve through `apps/run_approval`; runs are refused until then.
+	RunApproval *struct {
+		DeployedBy     string `json:"deployed_by"`
+		SettingsDigest string `json:"settings_digest"`
+		Version        int    `json:"version"`
+	} `json:"run_approval"`
 
 	// Sandbox Whether the viewer must render the app isolated, because the publisher opted in or because the viewer is not a member of the app's workspace. When false the viewer runs the app same-origin with its full session.
 	Sandbox bool `json:"sandbox"`
@@ -7501,7 +7514,7 @@ type Policy struct {
 	OnBehalfOfEmail *string                   `json:"on_behalf_of_email,omitempty"`
 	S3Inputs        *[]map[string]interface{} `json:"s3_inputs,omitempty"`
 
-	// Sandbox Publisher opt-in to app sandbox isolation (alpha). When true the app is isolated from each viewer's Windmill session. When false/absent the app runs same-origin with the session of viewers who are members of the app's workspace; anonymous viewers and everyone else always get the isolated render.
+	// Sandbox App sandbox isolation. When true or absent the app is isolated from each viewer's Windmill session. New apps always run isolated: the server stores true on create and refuses false, except on an app that was not isolated when this rule came in (`sandbox_optional`), where false runs the app same-origin with the session of viewers who are members of the app's workspace; anonymous viewers and everyone else always get the isolated render.
 	Sandbox        *bool                              `json:"sandbox,omitempty"`
 	Triggerables   *map[string]map[string]interface{} `json:"triggerables,omitempty"`
 	TriggerablesV2 *map[string]map[string]interface{} `json:"triggerables_v2,omitempty"`
@@ -11950,6 +11963,12 @@ type MintPreviewSdkTokenJSONBody struct {
 
 	// Scopes Scopes from the policy being edited. Capped by the curated allowlist and by the caller's own scopes, and minted as the caller, so it grants nothing they could not mint themselves.
 	Scopes []string `json:"scopes"`
+}
+
+// ApproveAppRunJSONBody defines parameters for ApproveAppRun.
+type ApproveAppRunJSONBody struct {
+	SettingsDigest string `json:"settings_digest"`
+	Version        int    `json:"version"`
 }
 
 // SignS3ObjectsJSONBody defines parameters for SignS3Objects.
@@ -17134,6 +17153,9 @@ type UpdateAppHistoryJSONRequestBody UpdateAppHistoryJSONBody
 // MintPreviewSdkTokenJSONRequestBody defines body for MintPreviewSdkToken for application/json ContentType.
 type MintPreviewSdkTokenJSONRequestBody MintPreviewSdkTokenJSONBody
 
+// ApproveAppRunJSONRequestBody defines body for ApproveAppRun for application/json ContentType.
+type ApproveAppRunJSONRequestBody ApproveAppRunJSONBody
+
 // SignS3ObjectsJSONRequestBody defines body for SignS3Objects for application/json ContentType.
 type SignS3ObjectsJSONRequestBody SignS3ObjectsJSONBody
 
@@ -21777,6 +21799,14 @@ type ClientInterface interface {
 	MintPreviewSdkTokenWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	MintPreviewSdkToken(ctx context.Context, workspace WorkspaceId, body MintPreviewSdkTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetAppRunApproval request
+	GetAppRunApproval(ctx context.Context, workspace WorkspaceId, path ScriptPath, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ApproveAppRunWithBody request with any body
+	ApproveAppRunWithBody(ctx context.Context, workspace WorkspaceId, path ScriptPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ApproveAppRun(ctx context.Context, workspace WorkspaceId, path ScriptPath, body ApproveAppRunJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetPublicSecretOfApp request
 	GetPublicSecretOfApp(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -29169,6 +29199,42 @@ func (c *Client) MintPreviewSdkTokenWithBody(ctx context.Context, workspace Work
 
 func (c *Client) MintPreviewSdkToken(ctx context.Context, workspace WorkspaceId, body MintPreviewSdkTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewMintPreviewSdkTokenRequest(c.Server, workspace, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetAppRunApproval(ctx context.Context, workspace WorkspaceId, path ScriptPath, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAppRunApprovalRequest(c.Server, workspace, path)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApproveAppRunWithBody(ctx context.Context, workspace WorkspaceId, path ScriptPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApproveAppRunRequestWithBody(c.Server, workspace, path, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ApproveAppRun(ctx context.Context, workspace WorkspaceId, path ScriptPath, body ApproveAppRunJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewApproveAppRunRequest(c.Server, workspace, path, body)
 	if err != nil {
 		return nil, err
 	}
@@ -53747,6 +53813,101 @@ func NewMintPreviewSdkTokenRequestWithBody(server string, workspace WorkspaceId,
 	}
 
 	operationPath := fmt.Sprintf("/w/%s/apps/preview_sdk_token", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetAppRunApprovalRequest generates requests for GetAppRunApproval
+func NewGetAppRunApprovalRequest(server string, workspace WorkspaceId, path ScriptPath) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "path", runtime.ParamLocationPath, path)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/apps/run_approval/p/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewApproveAppRunRequest calls the generic ApproveAppRun builder with application/json body
+func NewApproveAppRunRequest(server string, workspace WorkspaceId, path ScriptPath, body ApproveAppRunJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewApproveAppRunRequestWithBody(server, workspace, path, "application/json", bodyReader)
+}
+
+// NewApproveAppRunRequestWithBody generates requests for ApproveAppRun with any type of body
+func NewApproveAppRunRequestWithBody(server string, workspace WorkspaceId, path ScriptPath, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "path", runtime.ParamLocationPath, path)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/apps/run_approval/p/%s", pathParam0, pathParam1)
 	if operationPath[0] == '/' {
 		operationPath = "." + operationPath
 	}
@@ -101982,6 +102143,14 @@ type ClientWithResponsesInterface interface {
 
 	MintPreviewSdkTokenWithResponse(ctx context.Context, workspace WorkspaceId, body MintPreviewSdkTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*MintPreviewSdkTokenResponse, error)
 
+	// GetAppRunApprovalWithResponse request
+	GetAppRunApprovalWithResponse(ctx context.Context, workspace WorkspaceId, path ScriptPath, reqEditors ...RequestEditorFn) (*GetAppRunApprovalResponse, error)
+
+	// ApproveAppRunWithBodyWithResponse request with any body
+	ApproveAppRunWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, path ScriptPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApproveAppRunResponse, error)
+
+	ApproveAppRunWithResponse(ctx context.Context, workspace WorkspaceId, path ScriptPath, body ApproveAppRunJSONRequestBody, reqEditors ...RequestEditorFn) (*ApproveAppRunResponse, error)
+
 	// GetPublicSecretOfAppWithResponse request
 	GetPublicSecretOfAppWithResponse(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*GetPublicSecretOfAppResponse, error)
 
@@ -104967,16 +105136,21 @@ type GetPublicAppByCustomPathResponse struct {
 		// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
 		// set the image the app stores under it: setting a Lucide icon keeps the stored image,
 		// and removing the icon (`null`) deletes it.
-		Icon        *AppIcon    `json:"icon,omitempty"`
-		Id          int         `json:"id"`
-		Labels      *[]string   `json:"labels,omitempty"`
-		Path        string      `json:"path"`
-		Policy      Policy      `json:"policy"`
-		RawApp      bool        `json:"raw_app"`
-		Summary     string      `json:"summary"`
-		Value       interface{} `json:"value"`
-		Versions    []int       `json:"versions"`
-		WorkspaceId string      `json:"workspace_id"`
+		Icon   *AppIcon  `json:"icon,omitempty"`
+		Id     int       `json:"id"`
+		Labels *[]string `json:"labels,omitempty"`
+		Path   string    `json:"path"`
+		Policy Policy    `json:"policy"`
+		RawApp bool      `json:"raw_app"`
+
+		// SandboxOptional The app was not isolated when new apps started running isolated, so its deployer may turn
+		// `policy.sandbox` off. Absent means false: the app always runs isolated.
+		// Returned by the get-app-by-path endpoints (full and lite) only.
+		SandboxOptional *bool       `json:"sandbox_optional,omitempty"`
+		Summary         string      `json:"summary"`
+		Value           interface{} `json:"value"`
+		Versions        []int       `json:"versions"`
+		WorkspaceId     string      `json:"workspace_id"`
 	}
 }
 type GetPublicAppByCustomPath200ExecutionMode string
@@ -111518,13 +111692,18 @@ type GetAppByPathResponse struct {
 			// leave the server.
 			Username *string `json:"username"`
 		} `json:"other_drafts_users,omitempty"`
-		Path        string      `json:"path"`
-		Policy      Policy      `json:"policy"`
-		RawApp      bool        `json:"raw_app"`
-		Summary     string      `json:"summary"`
-		Value       interface{} `json:"value"`
-		Versions    []int       `json:"versions"`
-		WorkspaceId string      `json:"workspace_id"`
+		Path   string `json:"path"`
+		Policy Policy `json:"policy"`
+		RawApp bool   `json:"raw_app"`
+
+		// SandboxOptional The app was not isolated when new apps started running isolated, so its deployer may turn
+		// `policy.sandbox` off. Absent means false: the app always runs isolated.
+		// Returned by the get-app-by-path endpoints (full and lite) only.
+		SandboxOptional *bool       `json:"sandbox_optional,omitempty"`
+		Summary         string      `json:"summary"`
+		Value           interface{} `json:"value"`
+		Versions        []int       `json:"versions"`
+		WorkspaceId     string      `json:"workspace_id"`
 	}
 }
 type GetAppByPath200ExecutionMode string
@@ -111758,6 +111937,84 @@ func (r MintPreviewSdkTokenResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r MintPreviewSdkTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetAppRunApprovalResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		// Approved Nothing to approve for the caller.
+		Approved bool `json:"approved"`
+
+		// Changes What changed since the version the caller approved last.
+		Changes *struct {
+			Added           []string `json:"added"`
+			Changed         []string `json:"changed"`
+			Removed         []string `json:"removed"`
+			SettingsChanged bool     `json:"settings_changed"`
+			SinceVersion    int      `json:"since_version"`
+		} `json:"changes,omitempty"`
+		DeployedAt time.Time `json:"deployed_at"`
+		DeployedBy string    `json:"deployed_by"`
+		Runnables  []struct {
+			Content *string `json:"content,omitempty"`
+
+			// DeployedBy Who deployed the version of a runnable named by path that would run.
+			DeployedBy *string `json:"deployed_by,omitempty"`
+
+			// Kind `inline`, or `script` or `flow` for a runnable the app's settings name by path
+			Kind     string  `json:"kind"`
+			Language *string `json:"language,omitempty"`
+			Name     string  `json:"name"`
+			Path     *string `json:"path,omitempty"`
+		} `json:"runnables"`
+		RunsAsViewer bool      `json:"runs_as_viewer"`
+		SdkScopes    *[]string `json:"sdk_scopes,omitempty"`
+
+		// SettingsDigest Covers the version, its settings and the versions of the runnables it names; a POST names it back.
+		SettingsDigest string `json:"settings_digest"`
+
+		// SettingsEditedBy Who changed the app's settings since this version was deployed, without deploying one.
+		SettingsEditedBy *string `json:"settings_edited_by,omitempty"`
+		Version          int     `json:"version"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetAppRunApprovalResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAppRunApprovalResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ApproveAppRunResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r ApproveAppRunResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ApproveAppRunResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -112365,11 +112622,17 @@ type ListWorkspaceMacrosResponse struct {
 		IsTable bool   `json:"is_table"`
 		Name    string `json:"name"`
 
+		// NotLoaded set when DuckDB jobs do not load this macro: why, and what makes them load it
+		NotLoaded *string `json:"not_loaded,omitempty"`
+
 		// Params verbatim parameter list
 		Params string `json:"params"`
 
 		// ProviderPath path of the `// macros` library script
 		ProviderPath string `json:"provider_path"`
+
+		// RefusedName set when the name is one a macro may not take (a DuckDB keyword, or a built-in or extension function), so `<name>(` in a script is ordinary SQL rather than a call to this macro
+		RefusedName *bool `json:"refused_name,omitempty"`
 	}
 }
 
@@ -127607,6 +127870,9 @@ type GetSettingsResponse struct {
 		PublicAppExecutionLimitPerMinute *int    `json:"public_app_execution_limit_per_minute,omitempty"`
 		SlackCommandScript               *string `json:"slack_command_script,omitempty"`
 
+		// SlackConnectionKind Which Slack app's signing secret verifies the connection's requests.
+		SlackConnectionKind *GetSettings200SlackConnectionKind `json:"slack_connection_kind,omitempty"`
+
 		// SlackConnectionNotice Why Slack needs to be reconnected, until it is.
 		SlackConnectionNotice  *string `json:"slack_connection_notice,omitempty"`
 		SlackName              *string `json:"slack_name,omitempty"`
@@ -127630,6 +127896,7 @@ type GetSettingsResponse struct {
 		WorkspaceId   *string                      `json:"workspace_id,omitempty"`
 	}
 }
+type GetSettings200SlackConnectionKind string
 
 // Status returns HTTPResponse.Status
 func (r GetSettingsResponse) Status() string {
@@ -132792,6 +133059,32 @@ func (c *ClientWithResponses) MintPreviewSdkTokenWithResponse(ctx context.Contex
 		return nil, err
 	}
 	return ParseMintPreviewSdkTokenResponse(rsp)
+}
+
+// GetAppRunApprovalWithResponse request returning *GetAppRunApprovalResponse
+func (c *ClientWithResponses) GetAppRunApprovalWithResponse(ctx context.Context, workspace WorkspaceId, path ScriptPath, reqEditors ...RequestEditorFn) (*GetAppRunApprovalResponse, error) {
+	rsp, err := c.GetAppRunApproval(ctx, workspace, path, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAppRunApprovalResponse(rsp)
+}
+
+// ApproveAppRunWithBodyWithResponse request with arbitrary body returning *ApproveAppRunResponse
+func (c *ClientWithResponses) ApproveAppRunWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, path ScriptPath, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApproveAppRunResponse, error) {
+	rsp, err := c.ApproveAppRunWithBody(ctx, workspace, path, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApproveAppRunResponse(rsp)
+}
+
+func (c *ClientWithResponses) ApproveAppRunWithResponse(ctx context.Context, workspace WorkspaceId, path ScriptPath, body ApproveAppRunJSONRequestBody, reqEditors ...RequestEditorFn) (*ApproveAppRunResponse, error) {
+	rsp, err := c.ApproveAppRun(ctx, workspace, path, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseApproveAppRunResponse(rsp)
 }
 
 // GetPublicSecretOfAppWithResponse request returning *GetPublicSecretOfAppResponse
@@ -141762,16 +142055,21 @@ func ParseGetPublicAppByCustomPathResponse(rsp *http.Response) (*GetPublicAppByC
 			// then at `/apps/icon/{path}?v={hash}`. An update may name an image by `hash` alone to
 			// set the image the app stores under it: setting a Lucide icon keeps the stored image,
 			// and removing the icon (`null`) deletes it.
-			Icon        *AppIcon    `json:"icon,omitempty"`
-			Id          int         `json:"id"`
-			Labels      *[]string   `json:"labels,omitempty"`
-			Path        string      `json:"path"`
-			Policy      Policy      `json:"policy"`
-			RawApp      bool        `json:"raw_app"`
-			Summary     string      `json:"summary"`
-			Value       interface{} `json:"value"`
-			Versions    []int       `json:"versions"`
-			WorkspaceId string      `json:"workspace_id"`
+			Icon   *AppIcon  `json:"icon,omitempty"`
+			Id     int       `json:"id"`
+			Labels *[]string `json:"labels,omitempty"`
+			Path   string    `json:"path"`
+			Policy Policy    `json:"policy"`
+			RawApp bool      `json:"raw_app"`
+
+			// SandboxOptional The app was not isolated when new apps started running isolated, so its deployer may turn
+			// `policy.sandbox` off. Absent means false: the app always runs isolated.
+			// Returned by the get-app-by-path endpoints (full and lite) only.
+			SandboxOptional *bool       `json:"sandbox_optional,omitempty"`
+			Summary         string      `json:"summary"`
+			Value           interface{} `json:"value"`
+			Versions        []int       `json:"versions"`
+			WorkspaceId     string      `json:"workspace_id"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -148495,13 +148793,18 @@ func ParseGetAppByPathResponse(rsp *http.Response) (*GetAppByPathResponse, error
 				// leave the server.
 				Username *string `json:"username"`
 			} `json:"other_drafts_users,omitempty"`
-			Path        string      `json:"path"`
-			Policy      Policy      `json:"policy"`
-			RawApp      bool        `json:"raw_app"`
-			Summary     string      `json:"summary"`
-			Value       interface{} `json:"value"`
-			Versions    []int       `json:"versions"`
-			WorkspaceId string      `json:"workspace_id"`
+			Path   string `json:"path"`
+			Policy Policy `json:"policy"`
+			RawApp bool   `json:"raw_app"`
+
+			// SandboxOptional The app was not isolated when new apps started running isolated, so its deployer may turn
+			// `policy.sandbox` off. Absent means false: the app always runs isolated.
+			// Returned by the get-app-by-path endpoints (full and lite) only.
+			SandboxOptional *bool       `json:"sandbox_optional,omitempty"`
+			Summary         string      `json:"summary"`
+			Value           interface{} `json:"value"`
+			Versions        []int       `json:"versions"`
+			WorkspaceId     string      `json:"workspace_id"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -148729,6 +149032,83 @@ func ParseMintPreviewSdkTokenResponse(rsp *http.Response) (*MintPreviewSdkTokenR
 	}
 
 	response := &MintPreviewSdkTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetAppRunApprovalResponse parses an HTTP response from a GetAppRunApprovalWithResponse call
+func ParseGetAppRunApprovalResponse(rsp *http.Response) (*GetAppRunApprovalResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAppRunApprovalResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			// Approved Nothing to approve for the caller.
+			Approved bool `json:"approved"`
+
+			// Changes What changed since the version the caller approved last.
+			Changes *struct {
+				Added           []string `json:"added"`
+				Changed         []string `json:"changed"`
+				Removed         []string `json:"removed"`
+				SettingsChanged bool     `json:"settings_changed"`
+				SinceVersion    int      `json:"since_version"`
+			} `json:"changes,omitempty"`
+			DeployedAt time.Time `json:"deployed_at"`
+			DeployedBy string    `json:"deployed_by"`
+			Runnables  []struct {
+				Content *string `json:"content,omitempty"`
+
+				// DeployedBy Who deployed the version of a runnable named by path that would run.
+				DeployedBy *string `json:"deployed_by,omitempty"`
+
+				// Kind `inline`, or `script` or `flow` for a runnable the app's settings name by path
+				Kind     string  `json:"kind"`
+				Language *string `json:"language,omitempty"`
+				Name     string  `json:"name"`
+				Path     *string `json:"path,omitempty"`
+			} `json:"runnables"`
+			RunsAsViewer bool      `json:"runs_as_viewer"`
+			SdkScopes    *[]string `json:"sdk_scopes,omitempty"`
+
+			// SettingsDigest Covers the version, its settings and the versions of the runnables it names; a POST names it back.
+			SettingsDigest string `json:"settings_digest"`
+
+			// SettingsEditedBy Who changed the app's settings since this version was deployed, without deploying one.
+			SettingsEditedBy *string `json:"settings_edited_by,omitempty"`
+			Version          int     `json:"version"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseApproveAppRunResponse parses an HTTP response from a ApproveAppRunWithResponse call
+func ParseApproveAppRunResponse(rsp *http.Response) (*ApproveAppRunResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ApproveAppRunResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
@@ -149386,11 +149766,17 @@ func ParseListWorkspaceMacrosResponse(rsp *http.Response) (*ListWorkspaceMacrosR
 			IsTable bool   `json:"is_table"`
 			Name    string `json:"name"`
 
+			// NotLoaded set when DuckDB jobs do not load this macro: why, and what makes them load it
+			NotLoaded *string `json:"not_loaded,omitempty"`
+
 			// Params verbatim parameter list
 			Params string `json:"params"`
 
 			// ProviderPath path of the `// macros` library script
 			ProviderPath string `json:"provider_path"`
+
+			// RefusedName set when the name is one a macro may not take (a DuckDB keyword, or a built-in or extension function), so `<name>(` in a script is ordinary SQL rather than a call to this macro
+			RefusedName *bool `json:"refused_name,omitempty"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -164659,6 +165045,9 @@ func ParseGetSettingsResponse(rsp *http.Response) (*GetSettingsResponse, error) 
 			// PublicAppExecutionLimitPerMinute Rate limit for public app executions per minute per server. NULL or 0 means disabled.
 			PublicAppExecutionLimitPerMinute *int    `json:"public_app_execution_limit_per_minute,omitempty"`
 			SlackCommandScript               *string `json:"slack_command_script,omitempty"`
+
+			// SlackConnectionKind Which Slack app's signing secret verifies the connection's requests.
+			SlackConnectionKind *GetSettings200SlackConnectionKind `json:"slack_connection_kind,omitempty"`
 
 			// SlackConnectionNotice Why Slack needs to be reconnected, until it is.
 			SlackConnectionNotice  *string `json:"slack_connection_notice,omitempty"`
