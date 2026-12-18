@@ -3030,6 +3030,16 @@ type CreateInput struct {
 	Name string                 `json:"name"`
 }
 
+// CreateMcpToolset defines model for CreateMcpToolset.
+type CreateMcpToolset struct {
+	Enabled      *bool    `json:"enabled,omitempty"`
+	Flows        []string `json:"flows"`
+	Instructions *string  `json:"instructions,omitempty"`
+	Path         string   `json:"path"`
+	Scripts      []string `json:"scripts"`
+	Summary      *string  `json:"summary,omitempty"`
+}
+
 // CreateResource defines model for CreateResource.
 type CreateResource struct {
 	// Description The description of the resource
@@ -4997,6 +5007,9 @@ type FlowModuleToolToolType string
 
 // FlowPreview defines model for FlowPreview.
 type FlowPreview struct {
+	// AgentOverrides AI agents to run in place of the ones the flow's steps link, by agent path. Each value is the agent's configuration, as the agent's editor saves it. Applied before `use_drafts`, so a step linking an agent sent here does not take that agent's draft.
+	AgentOverrides *map[string]map[string]interface{} `json:"agent_overrides,omitempty"`
+
 	// Args The arguments to pass to the script or flow
 	Args ScriptArgs `json:"args"`
 
@@ -5008,6 +5021,9 @@ type FlowPreview struct {
 
 	// TempScriptRefs Map of relative-import script path -> temp storage hash, propagated to each flow step so inline-script relative imports resolve from not-yet-deployed local content instead of the deployed script
 	TempScriptRefs *map[string]string `json:"temp_script_refs"`
+
+	// UseDrafts Run the caller's own drafts of the AI agents the flow's steps link and of the workspace scripts they name (unpinned, outside hub), instead of their deployed versions. `/drafts/linked` lists which drafts that is.
+	UseDrafts *bool `json:"use_drafts,omitempty"`
 
 	// Value The flow structure containing modules and optional preprocessor/failure handlers
 	Value FlowValue `json:"value"`
@@ -5404,9 +5420,12 @@ type GitRepositorySettings struct {
 	// Credential server-owned, what the repo's own credential reports about itself
 	Credential           *GitCredentialStatus `json:"credential,omitempty"`
 	ExcludeTypesOverride *[]GitSyncObjectType `json:"exclude_types_override,omitempty"`
-	ForkOpenPrs          *bool                `json:"fork_open_prs,omitempty"`
-	GitRepoResourcePath  string               `json:"git_repo_resource_path"`
-	GroupByFolder        *bool                `json:"group_by_folder,omitempty"`
+
+	// FailCiTestsCheckWithoutWorkspace fail the "Windmill CI tests" check, instead of skipping it, on pull requests whose branch has no live fork or dev workspace (GitHub App repositories only)
+	FailCiTestsCheckWithoutWorkspace *bool  `json:"fail_ci_tests_check_without_workspace,omitempty"`
+	ForkOpenPrs                      *bool  `json:"fork_open_prs,omitempty"`
+	GitRepoResourcePath              string `json:"git_repo_resource_path"`
+	GroupByFolder                    *bool  `json:"group_by_folder,omitempty"`
 
 	// OpenPrError server-owned, last failure opening a PR for a deploy branch of this repo
 	OpenPrError      *string `json:"open_pr_error,omitempty"`
@@ -6317,6 +6336,21 @@ type McpToolValue struct {
 
 // McpToolValueToolType defines model for McpToolValue.ToolType.
 type McpToolValueToolType string
+
+// McpToolset defines model for McpToolset.
+type McpToolset struct {
+	EditedAt     time.Time       `json:"edited_at"`
+	EditedBy     string          `json:"edited_by"`
+	Email        string          `json:"email"`
+	Enabled      bool            `json:"enabled"`
+	ExtraPerms   map[string]bool `json:"extra_perms"`
+	Flows        []string        `json:"flows"`
+	Instructions *string         `json:"instructions,omitempty"`
+	Path         string          `json:"path"`
+	Scripts      []string        `json:"scripts"`
+	Summary      *string         `json:"summary,omitempty"`
+	WorkspaceId  string          `json:"workspace_id"`
+}
 
 // McpWorkspaceAccess defines model for McpWorkspaceAccess.
 type McpWorkspaceAccess struct {
@@ -9130,6 +9164,16 @@ type UpdateInput struct {
 	Id       string `json:"id"`
 	IsPublic bool   `json:"is_public"`
 	Name     string `json:"name"`
+}
+
+// UpdateMcpToolset defines model for UpdateMcpToolset.
+type UpdateMcpToolset struct {
+	Enabled      bool     `json:"enabled"`
+	Flows        []string `json:"flows"`
+	Instructions *string  `json:"instructions,omitempty"`
+	Path         *string  `json:"path,omitempty"`
+	Scripts      []string `json:"scripts"`
+	Summary      *string  `json:"summary,omitempty"`
 }
 
 // User defines model for User.
@@ -12097,7 +12141,10 @@ type ExecuteComponentJSONBody struct {
 	ForceViewerOneOfFields        *map[string]interface{} `json:"force_viewer_one_of_fields,omitempty"`
 	ForceViewerSensitiveInputs    *[]string               `json:"force_viewer_sensitive_inputs,omitempty"`
 	ForceViewerStaticFields       *map[string]interface{} `json:"force_viewer_static_fields,omitempty"`
-	Id                            *int                    `json:"id,omitempty"`
+
+	// Hash The version of a `script/<path>` runnable to run. Honored in preview only: a deployed app runs the version its policy pins.
+	Hash *string `json:"hash,omitempty"`
+	Id   *int    `json:"id,omitempty"`
 
 	// OnBehalfOf Preview mode (force_viewer_static_fields set) only: run as this identity (an email, `u/<username>` or `g/<group>`) instead of the caller. Naming anyone other than yourself requires being an admin or a member of wm_deployers.
 	OnBehalfOf *string `json:"on_behalf_of"`
@@ -12119,7 +12166,10 @@ type ExecuteComponentJSONBody struct {
 
 	// TempScriptRefs Map of relative-import script path -> temp storage hash. Only honored for inline-script (raw_code) execution so app dev resolves those imports from not-yet-deployed local content.
 	TempScriptRefs *map[string]string `json:"temp_script_refs"`
-	Version        *int               `json:"version,omitempty"`
+
+	// UseDrafts Preview mode only: run the caller's own draft of the workspace script a `script/<path>` runnable names, instead of its deployed version. `/drafts/linked` lists which drafts that is.
+	UseDrafts *bool `json:"use_drafts,omitempty"`
+	Version   *int  `json:"version,omitempty"`
 
 	// ViewerDataAccess Preview mode only: the inline runnable's viewer_data_access policy setting (run mode reads it from the deployed policy).
 	ViewerDataAccess *bool `json:"viewer_data_access"`
@@ -12595,6 +12645,17 @@ type DeleteDraftForUserParams struct {
 type GetDraftForUserParams struct {
 	// Username Workspace username of the draft owner. Omit to fetch the legacy workspace-level (NULL email) row.
 	Username *string `form:"username,omitempty" json:"username,omitempty"`
+}
+
+// ListLinkedDraftsJSONBody defines parameters for ListLinkedDrafts.
+type ListLinkedDraftsJSONBody struct {
+	Flow *struct {
+		// Value The flow structure containing modules and optional preprocessor/failure handlers
+		Value FlowValue `json:"value"`
+	} `json:"flow,omitempty"`
+
+	// Scripts workspace scripts a runnable names by path
+	Scripts *[]string `json:"scripts,omitempty"`
 }
 
 // ListDraftsParams defines parameters for ListDrafts.
@@ -15190,6 +15251,27 @@ type TestKafkaConnectionJSONBody struct {
 	Connection map[string]interface{} `json:"connection"`
 }
 
+// ListMcpToolsetsParams defines parameters for ListMcpToolsets.
+type ListMcpToolsetsParams struct {
+	// Page which page to return (start at 1, default 1)
+	Page *Page `form:"page,omitempty" json:"page,omitempty"`
+
+	// PerPage number of items to return for a given page (default 1000, max 10000 on most listings)
+	PerPage   *PerPage `form:"per_page,omitempty" json:"per_page,omitempty"`
+	PathStart *string  `form:"path_start,omitempty" json:"path_start,omitempty"`
+}
+
+// PreviewMcpToolsetToolsJSONBody defines parameters for PreviewMcpToolsetTools.
+type PreviewMcpToolsetToolsJSONBody struct {
+	Flows   []string `json:"flows"`
+	Scripts []string `json:"scripts"`
+}
+
+// SetMcpToolsetEnabledJSONBody defines parameters for SetMcpToolsetEnabled.
+type SetMcpToolsetEnabledJSONBody struct {
+	Enabled bool `json:"enabled"`
+}
+
 // GetMqttTriggerParams defines parameters for GetMqttTrigger.
 type GetMqttTriggerParams struct {
 	// GetDraft When true, overlay the authed user's draft (if any) onto the deployed payload.
@@ -17211,6 +17293,9 @@ type CreateDeploymentRequestJSONRequestBody CreateDeploymentRequestJSONBody
 // CreateDeploymentRequestCommentJSONRequestBody defines body for CreateDeploymentRequestComment for application/json ContentType.
 type CreateDeploymentRequestCommentJSONRequestBody CreateDeploymentRequestCommentJSONBody
 
+// ListLinkedDraftsJSONRequestBody defines body for ListLinkedDrafts for application/json ContentType.
+type ListLinkedDraftsJSONRequestBody ListLinkedDraftsJSONBody
+
 // MigrateLegacyDraftJSONRequestBody defines body for MigrateLegacyDraft for application/json ContentType.
 type MigrateLegacyDraftJSONRequestBody MigrateLegacyDraftJSONBody
 
@@ -17561,6 +17646,18 @@ type TestKafkaConnectionJSONRequestBody TestKafkaConnectionJSONBody
 
 // UpdateKafkaTriggerJSONRequestBody defines body for UpdateKafkaTrigger for application/json ContentType.
 type UpdateKafkaTriggerJSONRequestBody = EditKafkaTrigger
+
+// CreateMcpToolsetJSONRequestBody defines body for CreateMcpToolset for application/json ContentType.
+type CreateMcpToolsetJSONRequestBody = CreateMcpToolset
+
+// PreviewMcpToolsetToolsJSONRequestBody defines body for PreviewMcpToolsetTools for application/json ContentType.
+type PreviewMcpToolsetToolsJSONRequestBody PreviewMcpToolsetToolsJSONBody
+
+// SetMcpToolsetEnabledJSONRequestBody defines body for SetMcpToolsetEnabled for application/json ContentType.
+type SetMcpToolsetEnabledJSONRequestBody SetMcpToolsetEnabledJSONBody
+
+// UpdateMcpToolsetJSONRequestBody defines body for UpdateMcpToolset for application/json ContentType.
+type UpdateMcpToolsetJSONRequestBody = UpdateMcpToolset
 
 // CreateMqttTriggerJSONRequestBody defines body for CreateMqttTrigger for application/json ContentType.
 type CreateMqttTriggerJSONRequestBody = NewMqttTrigger
@@ -22038,6 +22135,11 @@ type ClientInterface interface {
 	// GetOwnDraft request
 	GetOwnDraft(ctx context.Context, workspace WorkspaceId, kind UserDraftItemKind, path ScriptPath, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListLinkedDraftsWithBody request with any body
+	ListLinkedDraftsWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	ListLinkedDrafts(ctx context.Context, workspace WorkspaceId, body ListLinkedDraftsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListDrafts request
 	ListDrafts(ctx context.Context, workspace WorkspaceId, params *ListDraftsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -23087,6 +23189,38 @@ type ClientInterface interface {
 
 	// ListMcpRunnableTools request
 	ListMcpRunnableTools(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateMcpToolsetWithBody request with any body
+	CreateMcpToolsetWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	CreateMcpToolset(ctx context.Context, workspace WorkspaceId, body CreateMcpToolsetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteMcpToolset request
+	DeleteMcpToolset(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ExistsMcpToolset request
+	ExistsMcpToolset(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetMcpToolset request
+	GetMcpToolset(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListMcpToolsets request
+	ListMcpToolsets(ctx context.Context, workspace WorkspaceId, params *ListMcpToolsetsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// PreviewMcpToolsetToolsWithBody request with any body
+	PreviewMcpToolsetToolsWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	PreviewMcpToolsetTools(ctx context.Context, workspace WorkspaceId, body PreviewMcpToolsetToolsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetMcpToolsetEnabledWithBody request with any body
+	SetMcpToolsetEnabledWithBody(ctx context.Context, workspace WorkspaceId, path Path, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SetMcpToolsetEnabled(ctx context.Context, workspace WorkspaceId, path Path, body SetMcpToolsetEnabledJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// UpdateMcpToolsetWithBody request with any body
+	UpdateMcpToolsetWithBody(ctx context.Context, workspace WorkspaceId, path Path, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	UpdateMcpToolset(ctx context.Context, workspace WorkspaceId, path Path, body UpdateMcpToolsetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// CreateMqttTriggerWithBody request with any body
 	CreateMqttTriggerWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -30230,6 +30364,30 @@ func (c *Client) GetOwnDraft(ctx context.Context, workspace WorkspaceId, kind Us
 	return c.Client.Do(req)
 }
 
+func (c *Client) ListLinkedDraftsWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListLinkedDraftsRequestWithBody(c.Server, workspace, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListLinkedDrafts(ctx context.Context, workspace WorkspaceId, body ListLinkedDraftsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListLinkedDraftsRequest(c.Server, workspace, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ListDrafts(ctx context.Context, workspace WorkspaceId, params *ListDraftsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListDraftsRequest(c.Server, workspace, params)
 	if err != nil {
@@ -34888,6 +35046,150 @@ func (c *Client) UpdateKafkaTrigger(ctx context.Context, workspace WorkspaceId, 
 
 func (c *Client) ListMcpRunnableTools(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListMcpRunnableToolsRequest(c.Server, workspace)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateMcpToolsetWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateMcpToolsetRequestWithBody(c.Server, workspace, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) CreateMcpToolset(ctx context.Context, workspace WorkspaceId, body CreateMcpToolsetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateMcpToolsetRequest(c.Server, workspace, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeleteMcpToolset(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteMcpToolsetRequest(c.Server, workspace, path)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ExistsMcpToolset(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewExistsMcpToolsetRequest(c.Server, workspace, path)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetMcpToolset(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetMcpToolsetRequest(c.Server, workspace, path)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) ListMcpToolsets(ctx context.Context, workspace WorkspaceId, params *ListMcpToolsetsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListMcpToolsetsRequest(c.Server, workspace, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PreviewMcpToolsetToolsWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPreviewMcpToolsetToolsRequestWithBody(c.Server, workspace, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) PreviewMcpToolsetTools(ctx context.Context, workspace WorkspaceId, body PreviewMcpToolsetToolsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewPreviewMcpToolsetToolsRequest(c.Server, workspace, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SetMcpToolsetEnabledWithBody(ctx context.Context, workspace WorkspaceId, path Path, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetMcpToolsetEnabledRequestWithBody(c.Server, workspace, path, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SetMcpToolsetEnabled(ctx context.Context, workspace WorkspaceId, path Path, body SetMcpToolsetEnabledJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetMcpToolsetEnabledRequest(c.Server, workspace, path, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpdateMcpToolsetWithBody(ctx context.Context, workspace WorkspaceId, path Path, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateMcpToolsetRequestWithBody(c.Server, workspace, path, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) UpdateMcpToolset(ctx context.Context, workspace WorkspaceId, path Path, body UpdateMcpToolsetJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewUpdateMcpToolsetRequest(c.Server, workspace, path, body)
 	if err != nil {
 		return nil, err
 	}
@@ -59159,6 +59461,53 @@ func NewGetOwnDraftRequest(server string, workspace WorkspaceId, kind UserDraftI
 	return req, nil
 }
 
+// NewListLinkedDraftsRequest calls the generic ListLinkedDrafts builder with application/json body
+func NewListLinkedDraftsRequest(server string, workspace WorkspaceId, body ListLinkedDraftsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewListLinkedDraftsRequestWithBody(server, workspace, "application/json", bodyReader)
+}
+
+// NewListLinkedDraftsRequestWithBody generates requests for ListLinkedDrafts with any type of body
+func NewListLinkedDraftsRequestWithBody(server string, workspace WorkspaceId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/drafts/linked", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListDraftsRequest generates requests for ListDrafts
 func NewListDraftsRequest(server string, workspace WorkspaceId, params *ListDraftsParams) (*http.Request, error) {
 	var err error
@@ -81386,6 +81735,419 @@ func NewListMcpRunnableToolsRequest(server string, workspace WorkspaceId) (*http
 	return req, nil
 }
 
+// NewCreateMcpToolsetRequest calls the generic CreateMcpToolset builder with application/json body
+func NewCreateMcpToolsetRequest(server string, workspace WorkspaceId, body CreateMcpToolsetJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateMcpToolsetRequestWithBody(server, workspace, "application/json", bodyReader)
+}
+
+// NewCreateMcpToolsetRequestWithBody generates requests for CreateMcpToolset with any type of body
+func NewCreateMcpToolsetRequestWithBody(server string, workspace WorkspaceId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/mcp_toolsets/create", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewDeleteMcpToolsetRequest generates requests for DeleteMcpToolset
+func NewDeleteMcpToolsetRequest(server string, workspace WorkspaceId, path Path) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "path", runtime.ParamLocationPath, path)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/mcp_toolsets/delete/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewExistsMcpToolsetRequest generates requests for ExistsMcpToolset
+func NewExistsMcpToolsetRequest(server string, workspace WorkspaceId, path Path) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "path", runtime.ParamLocationPath, path)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/mcp_toolsets/exists/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetMcpToolsetRequest generates requests for GetMcpToolset
+func NewGetMcpToolsetRequest(server string, workspace WorkspaceId, path Path) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "path", runtime.ParamLocationPath, path)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/mcp_toolsets/get/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewListMcpToolsetsRequest generates requests for ListMcpToolsets
+func NewListMcpToolsetsRequest(server string, workspace WorkspaceId, params *ListMcpToolsetsParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/mcp_toolsets/list", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		queryValues := queryURL.Query()
+
+		if params.Page != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "page", runtime.ParamLocationQuery, *params.Page); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.PerPage != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "per_page", runtime.ParamLocationQuery, *params.PerPage); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		if params.PathStart != nil {
+
+			if queryFrag, err := runtime.StyleParamWithLocation("form", true, "path_start", runtime.ParamLocationQuery, *params.PathStart); err != nil {
+				return nil, err
+			} else if parsed, err := url.ParseQuery(queryFrag); err != nil {
+				return nil, err
+			} else {
+				for k, v := range parsed {
+					for _, v2 := range v {
+						queryValues.Add(k, v2)
+					}
+				}
+			}
+
+		}
+
+		queryURL.RawQuery = queryValues.Encode()
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewPreviewMcpToolsetToolsRequest calls the generic PreviewMcpToolsetTools builder with application/json body
+func NewPreviewMcpToolsetToolsRequest(server string, workspace WorkspaceId, body PreviewMcpToolsetToolsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewPreviewMcpToolsetToolsRequestWithBody(server, workspace, "application/json", bodyReader)
+}
+
+// NewPreviewMcpToolsetToolsRequestWithBody generates requests for PreviewMcpToolsetTools with any type of body
+func NewPreviewMcpToolsetToolsRequestWithBody(server string, workspace WorkspaceId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/mcp_toolsets/preview_tools", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewSetMcpToolsetEnabledRequest calls the generic SetMcpToolsetEnabled builder with application/json body
+func NewSetMcpToolsetEnabledRequest(server string, workspace WorkspaceId, path Path, body SetMcpToolsetEnabledJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetMcpToolsetEnabledRequestWithBody(server, workspace, path, "application/json", bodyReader)
+}
+
+// NewSetMcpToolsetEnabledRequestWithBody generates requests for SetMcpToolsetEnabled with any type of body
+func NewSetMcpToolsetEnabledRequestWithBody(server string, workspace WorkspaceId, path Path, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "path", runtime.ParamLocationPath, path)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/mcp_toolsets/set_enabled/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewUpdateMcpToolsetRequest calls the generic UpdateMcpToolset builder with application/json body
+func NewUpdateMcpToolsetRequest(server string, workspace WorkspaceId, path Path, body UpdateMcpToolsetJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewUpdateMcpToolsetRequestWithBody(server, workspace, path, "application/json", bodyReader)
+}
+
+// NewUpdateMcpToolsetRequestWithBody generates requests for UpdateMcpToolset with any type of body
+func NewUpdateMcpToolsetRequestWithBody(server string, workspace WorkspaceId, path Path, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithLocation("simple", false, "path", runtime.ParamLocationPath, path)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/mcp_toolsets/update/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewCreateMqttTriggerRequest calls the generic CreateMqttTrigger builder with application/json body
 func NewCreateMqttTriggerRequest(server string, workspace WorkspaceId, body CreateMqttTriggerJSONRequestBody) (*http.Request, error) {
 	var bodyReader io.Reader
@@ -102381,6 +103143,11 @@ type ClientWithResponsesInterface interface {
 	// GetOwnDraftWithResponse request
 	GetOwnDraftWithResponse(ctx context.Context, workspace WorkspaceId, kind UserDraftItemKind, path ScriptPath, reqEditors ...RequestEditorFn) (*GetOwnDraftResponse, error)
 
+	// ListLinkedDraftsWithBodyWithResponse request with any body
+	ListLinkedDraftsWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ListLinkedDraftsResponse, error)
+
+	ListLinkedDraftsWithResponse(ctx context.Context, workspace WorkspaceId, body ListLinkedDraftsJSONRequestBody, reqEditors ...RequestEditorFn) (*ListLinkedDraftsResponse, error)
+
 	// ListDraftsWithResponse request
 	ListDraftsWithResponse(ctx context.Context, workspace WorkspaceId, params *ListDraftsParams, reqEditors ...RequestEditorFn) (*ListDraftsResponse, error)
 
@@ -103430,6 +104197,38 @@ type ClientWithResponsesInterface interface {
 
 	// ListMcpRunnableToolsWithResponse request
 	ListMcpRunnableToolsWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*ListMcpRunnableToolsResponse, error)
+
+	// CreateMcpToolsetWithBodyWithResponse request with any body
+	CreateMcpToolsetWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateMcpToolsetResponse, error)
+
+	CreateMcpToolsetWithResponse(ctx context.Context, workspace WorkspaceId, body CreateMcpToolsetJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateMcpToolsetResponse, error)
+
+	// DeleteMcpToolsetWithResponse request
+	DeleteMcpToolsetWithResponse(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*DeleteMcpToolsetResponse, error)
+
+	// ExistsMcpToolsetWithResponse request
+	ExistsMcpToolsetWithResponse(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*ExistsMcpToolsetResponse, error)
+
+	// GetMcpToolsetWithResponse request
+	GetMcpToolsetWithResponse(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*GetMcpToolsetResponse, error)
+
+	// ListMcpToolsetsWithResponse request
+	ListMcpToolsetsWithResponse(ctx context.Context, workspace WorkspaceId, params *ListMcpToolsetsParams, reqEditors ...RequestEditorFn) (*ListMcpToolsetsResponse, error)
+
+	// PreviewMcpToolsetToolsWithBodyWithResponse request with any body
+	PreviewMcpToolsetToolsWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewMcpToolsetToolsResponse, error)
+
+	PreviewMcpToolsetToolsWithResponse(ctx context.Context, workspace WorkspaceId, body PreviewMcpToolsetToolsJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewMcpToolsetToolsResponse, error)
+
+	// SetMcpToolsetEnabledWithBodyWithResponse request with any body
+	SetMcpToolsetEnabledWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, path Path, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetMcpToolsetEnabledResponse, error)
+
+	SetMcpToolsetEnabledWithResponse(ctx context.Context, workspace WorkspaceId, path Path, body SetMcpToolsetEnabledJSONRequestBody, reqEditors ...RequestEditorFn) (*SetMcpToolsetEnabledResponse, error)
+
+	// UpdateMcpToolsetWithBodyWithResponse request with any body
+	UpdateMcpToolsetWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, path Path, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMcpToolsetResponse, error)
+
+	UpdateMcpToolsetWithResponse(ctx context.Context, workspace WorkspaceId, path Path, body UpdateMcpToolsetJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMcpToolsetResponse, error)
 
 	// CreateMqttTriggerWithBodyWithResponse request with any body
 	CreateMqttTriggerWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateMqttTriggerResponse, error)
@@ -111984,6 +112783,9 @@ type GetAppRunApprovalResponse struct {
 			// DeployedBy Who deployed the version of a runnable named by path that would run.
 			DeployedBy *string `json:"deployed_by,omitempty"`
 
+			// Hash The version a script runnable is locked to.
+			Hash *string `json:"hash,omitempty"`
+
 			// Kind `inline`, or `script` or `flow` for a runnable the app's settings name by path
 			Kind     string  `json:"kind"`
 			Language *string `json:"language,omitempty"`
@@ -113591,6 +114393,32 @@ func (r GetOwnDraftResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GetOwnDraftResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListLinkedDraftsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]struct {
+		Kind ListLinkedDrafts200Kind `json:"kind"`
+		Path string                  `json:"path"`
+	}
+}
+type ListLinkedDrafts200Kind string
+
+// Status returns HTTPResponse.Status
+func (r ListLinkedDraftsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListLinkedDraftsResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -120371,6 +121199,182 @@ func (r ListMcpRunnableToolsResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ListMcpRunnableToolsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type CreateMcpToolsetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateMcpToolsetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateMcpToolsetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DeleteMcpToolsetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteMcpToolsetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteMcpToolsetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ExistsMcpToolsetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *bool
+}
+
+// Status returns HTTPResponse.Status
+func (r ExistsMcpToolsetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ExistsMcpToolsetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetMcpToolsetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *McpToolset
+}
+
+// Status returns HTTPResponse.Status
+func (r GetMcpToolsetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetMcpToolsetResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type ListMcpToolsetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]McpToolset
+}
+
+// Status returns HTTPResponse.Status
+func (r ListMcpToolsetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListMcpToolsetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type PreviewMcpToolsetToolsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]struct {
+		Description string                 `json:"description"`
+		Name        string                 `json:"name"`
+		Parameters  map[string]interface{} `json:"parameters"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r PreviewMcpToolsetToolsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r PreviewMcpToolsetToolsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type SetMcpToolsetEnabledResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r SetMcpToolsetEnabledResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetMcpToolsetEnabledResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type UpdateMcpToolsetResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r UpdateMcpToolsetResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r UpdateMcpToolsetResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -133826,6 +134830,23 @@ func (c *ClientWithResponses) GetOwnDraftWithResponse(ctx context.Context, works
 	return ParseGetOwnDraftResponse(rsp)
 }
 
+// ListLinkedDraftsWithBodyWithResponse request with arbitrary body returning *ListLinkedDraftsResponse
+func (c *ClientWithResponses) ListLinkedDraftsWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ListLinkedDraftsResponse, error) {
+	rsp, err := c.ListLinkedDraftsWithBody(ctx, workspace, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListLinkedDraftsResponse(rsp)
+}
+
+func (c *ClientWithResponses) ListLinkedDraftsWithResponse(ctx context.Context, workspace WorkspaceId, body ListLinkedDraftsJSONRequestBody, reqEditors ...RequestEditorFn) (*ListLinkedDraftsResponse, error) {
+	rsp, err := c.ListLinkedDrafts(ctx, workspace, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListLinkedDraftsResponse(rsp)
+}
+
 // ListDraftsWithResponse request returning *ListDraftsResponse
 func (c *ClientWithResponses) ListDraftsWithResponse(ctx context.Context, workspace WorkspaceId, params *ListDraftsParams, reqEditors ...RequestEditorFn) (*ListDraftsResponse, error) {
 	rsp, err := c.ListDrafts(ctx, workspace, params, reqEditors...)
@@ -137208,6 +138229,110 @@ func (c *ClientWithResponses) ListMcpRunnableToolsWithResponse(ctx context.Conte
 		return nil, err
 	}
 	return ParseListMcpRunnableToolsResponse(rsp)
+}
+
+// CreateMcpToolsetWithBodyWithResponse request with arbitrary body returning *CreateMcpToolsetResponse
+func (c *ClientWithResponses) CreateMcpToolsetWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateMcpToolsetResponse, error) {
+	rsp, err := c.CreateMcpToolsetWithBody(ctx, workspace, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateMcpToolsetResponse(rsp)
+}
+
+func (c *ClientWithResponses) CreateMcpToolsetWithResponse(ctx context.Context, workspace WorkspaceId, body CreateMcpToolsetJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateMcpToolsetResponse, error) {
+	rsp, err := c.CreateMcpToolset(ctx, workspace, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateMcpToolsetResponse(rsp)
+}
+
+// DeleteMcpToolsetWithResponse request returning *DeleteMcpToolsetResponse
+func (c *ClientWithResponses) DeleteMcpToolsetWithResponse(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*DeleteMcpToolsetResponse, error) {
+	rsp, err := c.DeleteMcpToolset(ctx, workspace, path, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteMcpToolsetResponse(rsp)
+}
+
+// ExistsMcpToolsetWithResponse request returning *ExistsMcpToolsetResponse
+func (c *ClientWithResponses) ExistsMcpToolsetWithResponse(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*ExistsMcpToolsetResponse, error) {
+	rsp, err := c.ExistsMcpToolset(ctx, workspace, path, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseExistsMcpToolsetResponse(rsp)
+}
+
+// GetMcpToolsetWithResponse request returning *GetMcpToolsetResponse
+func (c *ClientWithResponses) GetMcpToolsetWithResponse(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*GetMcpToolsetResponse, error) {
+	rsp, err := c.GetMcpToolset(ctx, workspace, path, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetMcpToolsetResponse(rsp)
+}
+
+// ListMcpToolsetsWithResponse request returning *ListMcpToolsetsResponse
+func (c *ClientWithResponses) ListMcpToolsetsWithResponse(ctx context.Context, workspace WorkspaceId, params *ListMcpToolsetsParams, reqEditors ...RequestEditorFn) (*ListMcpToolsetsResponse, error) {
+	rsp, err := c.ListMcpToolsets(ctx, workspace, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListMcpToolsetsResponse(rsp)
+}
+
+// PreviewMcpToolsetToolsWithBodyWithResponse request with arbitrary body returning *PreviewMcpToolsetToolsResponse
+func (c *ClientWithResponses) PreviewMcpToolsetToolsWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*PreviewMcpToolsetToolsResponse, error) {
+	rsp, err := c.PreviewMcpToolsetToolsWithBody(ctx, workspace, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePreviewMcpToolsetToolsResponse(rsp)
+}
+
+func (c *ClientWithResponses) PreviewMcpToolsetToolsWithResponse(ctx context.Context, workspace WorkspaceId, body PreviewMcpToolsetToolsJSONRequestBody, reqEditors ...RequestEditorFn) (*PreviewMcpToolsetToolsResponse, error) {
+	rsp, err := c.PreviewMcpToolsetTools(ctx, workspace, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParsePreviewMcpToolsetToolsResponse(rsp)
+}
+
+// SetMcpToolsetEnabledWithBodyWithResponse request with arbitrary body returning *SetMcpToolsetEnabledResponse
+func (c *ClientWithResponses) SetMcpToolsetEnabledWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, path Path, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetMcpToolsetEnabledResponse, error) {
+	rsp, err := c.SetMcpToolsetEnabledWithBody(ctx, workspace, path, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetMcpToolsetEnabledResponse(rsp)
+}
+
+func (c *ClientWithResponses) SetMcpToolsetEnabledWithResponse(ctx context.Context, workspace WorkspaceId, path Path, body SetMcpToolsetEnabledJSONRequestBody, reqEditors ...RequestEditorFn) (*SetMcpToolsetEnabledResponse, error) {
+	rsp, err := c.SetMcpToolsetEnabled(ctx, workspace, path, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetMcpToolsetEnabledResponse(rsp)
+}
+
+// UpdateMcpToolsetWithBodyWithResponse request with arbitrary body returning *UpdateMcpToolsetResponse
+func (c *ClientWithResponses) UpdateMcpToolsetWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, path Path, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*UpdateMcpToolsetResponse, error) {
+	rsp, err := c.UpdateMcpToolsetWithBody(ctx, workspace, path, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateMcpToolsetResponse(rsp)
+}
+
+func (c *ClientWithResponses) UpdateMcpToolsetWithResponse(ctx context.Context, workspace WorkspaceId, path Path, body UpdateMcpToolsetJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateMcpToolsetResponse, error) {
+	rsp, err := c.UpdateMcpToolset(ctx, workspace, path, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseUpdateMcpToolsetResponse(rsp)
 }
 
 // CreateMqttTriggerWithBodyWithResponse request with arbitrary body returning *CreateMqttTriggerResponse
@@ -149109,6 +150234,9 @@ func ParseGetAppRunApprovalResponse(rsp *http.Response) (*GetAppRunApprovalRespo
 				// DeployedBy Who deployed the version of a runnable named by path that would run.
 				DeployedBy *string `json:"deployed_by,omitempty"`
 
+				// Hash The version a script runnable is locked to.
+				Hash *string `json:"hash,omitempty"`
+
 				// Kind `inline`, or `script` or `flow` for a runnable the app's settings name by path
 				Kind     string  `json:"kind"`
 				Language *string `json:"language,omitempty"`
@@ -150769,6 +151897,35 @@ func ParseGetOwnDraftResponse(rsp *http.Response) (*GetOwnDraftResponse, error) 
 		var dest struct {
 			CreatedAt time.Time   `json:"created_at"`
 			Value     interface{} `json:"value"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListLinkedDraftsResponse parses an HTTP response from a ListLinkedDraftsWithResponse call
+func ParseListLinkedDraftsResponse(rsp *http.Response) (*ListLinkedDraftsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListLinkedDraftsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []struct {
+			Kind ListLinkedDrafts200Kind `json:"kind"`
+			Path string                  `json:"path"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
@@ -157470,6 +158627,178 @@ func ParseListMcpRunnableToolsResponse(rsp *http.Response) (*ListMcpRunnableTool
 		}
 		response.JSON200 = &dest
 
+	}
+
+	return response, nil
+}
+
+// ParseCreateMcpToolsetResponse parses an HTTP response from a CreateMcpToolsetWithResponse call
+func ParseCreateMcpToolsetResponse(rsp *http.Response) (*CreateMcpToolsetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateMcpToolsetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseDeleteMcpToolsetResponse parses an HTTP response from a DeleteMcpToolsetWithResponse call
+func ParseDeleteMcpToolsetResponse(rsp *http.Response) (*DeleteMcpToolsetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteMcpToolsetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseExistsMcpToolsetResponse parses an HTTP response from a ExistsMcpToolsetWithResponse call
+func ParseExistsMcpToolsetResponse(rsp *http.Response) (*ExistsMcpToolsetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ExistsMcpToolsetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest bool
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetMcpToolsetResponse parses an HTTP response from a GetMcpToolsetWithResponse call
+func ParseGetMcpToolsetResponse(rsp *http.Response) (*GetMcpToolsetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetMcpToolsetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest McpToolset
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListMcpToolsetsResponse parses an HTTP response from a ListMcpToolsetsWithResponse call
+func ParseListMcpToolsetsResponse(rsp *http.Response) (*ListMcpToolsetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListMcpToolsetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []McpToolset
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParsePreviewMcpToolsetToolsResponse parses an HTTP response from a PreviewMcpToolsetToolsWithResponse call
+func ParsePreviewMcpToolsetToolsResponse(rsp *http.Response) (*PreviewMcpToolsetToolsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &PreviewMcpToolsetToolsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []struct {
+			Description string                 `json:"description"`
+			Name        string                 `json:"name"`
+			Parameters  map[string]interface{} `json:"parameters"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseSetMcpToolsetEnabledResponse parses an HTTP response from a SetMcpToolsetEnabledWithResponse call
+func ParseSetMcpToolsetEnabledResponse(rsp *http.Response) (*SetMcpToolsetEnabledResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetMcpToolsetEnabledResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseUpdateMcpToolsetResponse parses an HTTP response from a UpdateMcpToolsetWithResponse call
+func ParseUpdateMcpToolsetResponse(rsp *http.Response) (*UpdateMcpToolsetResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &UpdateMcpToolsetResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
 	}
 
 	return response, nil
