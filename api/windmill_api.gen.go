@@ -16112,7 +16112,8 @@ type EncryptValueJSONBody = string
 // GetVariableParams defines parameters for GetVariable.
 type GetVariableParams struct {
 	// DecryptSecret ask to decrypt secret if this variable is secret
-	// (if not secret no effect, default: true)
+	// (if not secret no effect). Defaults to true when the caller's role may load
+	// secret values, false otherwise; true is refused for a role that may not.
 	DecryptSecret *bool `form:"decrypt_secret,omitempty" json:"decrypt_secret,omitempty"`
 
 	// IncludeEncrypted ask to include the encrypted value if secret and decrypt secret is not true (default: false)
@@ -108303,9 +108304,26 @@ type GetOfflineLicenseStatusResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *struct {
-		AuthorCount *int     `json:"author_count,omitempty"`
-		CuCap       *float32 `json:"cu_cap,omitempty"`
-		CuOverCap   *bool    `json:"cu_over_cap,omitempty"`
+		AuthorCount *int `json:"author_count,omitempty"`
+
+		// CuBlocked CU is over the cap outside the grace, so the license is invalid.
+		CuBlocked *bool    `json:"cu_blocked,omitempty"`
+		CuCap     *float32 `json:"cu_cap,omitempty"`
+
+		// CuCeiling CU above which the license is invalid at once, without grace.
+		CuCeiling *float32 `json:"cu_ceiling,omitempty"`
+
+		// CuGraceBudgetSecs Seconds over the CU cap allowed in any 7 days.
+		CuGraceBudgetSecs *int `json:"cu_grace_budget_secs,omitempty"`
+
+		// CuGraceUntil Over the cap within the grace, when the grace ends if usage stays over.
+		CuGraceUntil *time.Time `json:"cu_grace_until"`
+
+		// CuGraceUsedSecs Seconds spent over the CU cap in the last 7 days.
+		CuGraceUsedSecs *int `json:"cu_grace_used_secs,omitempty"`
+
+		// CuOverCap Current CU is over the cap, within the grace or not.
+		CuOverCap *bool `json:"cu_over_cap,omitempty"`
 
 		// CurrentCu Sum of CU rate across workers that pinged in the last 2 minutes.
 		CurrentCu     *float32 `json:"current_cu,omitempty"`
@@ -145408,9 +145426,26 @@ func ParseGetOfflineLicenseStatusResponse(rsp *http.Response) (*GetOfflineLicens
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			AuthorCount *int     `json:"author_count,omitempty"`
-			CuCap       *float32 `json:"cu_cap,omitempty"`
-			CuOverCap   *bool    `json:"cu_over_cap,omitempty"`
+			AuthorCount *int `json:"author_count,omitempty"`
+
+			// CuBlocked CU is over the cap outside the grace, so the license is invalid.
+			CuBlocked *bool    `json:"cu_blocked,omitempty"`
+			CuCap     *float32 `json:"cu_cap,omitempty"`
+
+			// CuCeiling CU above which the license is invalid at once, without grace.
+			CuCeiling *float32 `json:"cu_ceiling,omitempty"`
+
+			// CuGraceBudgetSecs Seconds over the CU cap allowed in any 7 days.
+			CuGraceBudgetSecs *int `json:"cu_grace_budget_secs,omitempty"`
+
+			// CuGraceUntil Over the cap within the grace, when the grace ends if usage stays over.
+			CuGraceUntil *time.Time `json:"cu_grace_until"`
+
+			// CuGraceUsedSecs Seconds spent over the CU cap in the last 7 days.
+			CuGraceUsedSecs *int `json:"cu_grace_used_secs,omitempty"`
+
+			// CuOverCap Current CU is over the cap, within the grace or not.
+			CuOverCap *bool `json:"cu_over_cap,omitempty"`
 
 			// CurrentCu Sum of CU rate across workers that pinged in the last 2 minutes.
 			CurrentCu     *float32 `json:"current_cu,omitempty"`
