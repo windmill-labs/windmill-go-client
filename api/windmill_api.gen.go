@@ -16815,6 +16815,11 @@ type ApplyWorkspaceSettingsDocumentJSONBody struct {
 	Replace *bool `json:"replace,omitempty"`
 }
 
+// SetWorkspaceSlackAppTokenJSONBody defines parameters for SetWorkspaceSlackAppToken.
+type SetWorkspaceSlackAppTokenJSONBody struct {
+	SlackAppToken *string `json:"slack_app_token"`
+}
+
 // SetWorkspaceSlackOauthConfigJSONBody defines parameters for SetWorkspaceSlackOauthConfig.
 type SetWorkspaceSlackOauthConfigJSONBody struct {
 	SlackOauthClientId     string `json:"slack_oauth_client_id"`
@@ -18060,6 +18065,9 @@ type SetWsSpecificJSONRequestBody SetWsSpecificJSONBody
 
 // ApplyWorkspaceSettingsDocumentJSONRequestBody defines body for ApplyWorkspaceSettingsDocument for application/json ContentType.
 type ApplyWorkspaceSettingsDocumentJSONRequestBody ApplyWorkspaceSettingsDocumentJSONBody
+
+// SetWorkspaceSlackAppTokenJSONRequestBody defines body for SetWorkspaceSlackAppToken for application/json ContentType.
+type SetWorkspaceSlackAppTokenJSONRequestBody SetWorkspaceSlackAppTokenJSONBody
 
 // SetWorkspaceSlackOauthConfigJSONRequestBody defines body for SetWorkspaceSlackOauthConfig for application/json ContentType.
 type SetWorkspaceSlackOauthConfigJSONRequestBody SetWorkspaceSlackOauthConfigJSONBody
@@ -23650,6 +23658,9 @@ type ClientInterface interface {
 
 	CreateSchedule(ctx context.Context, workspace WorkspaceId, body CreateScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetDefaultScheduleHandlers request
+	GetDefaultScheduleHandlers(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// DeleteSchedule request
 	DeleteSchedule(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -24518,6 +24529,11 @@ type ClientInterface interface {
 	ApplyWorkspaceSettingsDocumentWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	ApplyWorkspaceSettingsDocument(ctx context.Context, workspace WorkspaceId, body ApplyWorkspaceSettingsDocumentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// SetWorkspaceSlackAppTokenWithBody request with any body
+	SetWorkspaceSlackAppTokenWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	SetWorkspaceSlackAppToken(ctx context.Context, workspace WorkspaceId, body SetWorkspaceSlackAppTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// DeleteWorkspaceSlackOauthConfig request
 	DeleteWorkspaceSlackOauthConfig(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -37072,6 +37088,18 @@ func (c *Client) CreateSchedule(ctx context.Context, workspace WorkspaceId, body
 	return c.Client.Do(req)
 }
 
+func (c *Client) GetDefaultScheduleHandlers(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetDefaultScheduleHandlersRequest(c.Server, workspace)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) DeleteSchedule(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewDeleteScheduleRequest(c.Server, workspace, path)
 	if err != nil {
@@ -40914,6 +40942,30 @@ func (c *Client) ApplyWorkspaceSettingsDocumentWithBody(ctx context.Context, wor
 
 func (c *Client) ApplyWorkspaceSettingsDocument(ctx context.Context, workspace WorkspaceId, body ApplyWorkspaceSettingsDocumentJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewApplyWorkspaceSettingsDocumentRequest(c.Server, workspace, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SetWorkspaceSlackAppTokenWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetWorkspaceSlackAppTokenRequestWithBody(c.Server, workspace, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) SetWorkspaceSlackAppToken(ctx context.Context, workspace WorkspaceId, body SetWorkspaceSlackAppTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewSetWorkspaceSlackAppTokenRequest(c.Server, workspace, body)
 	if err != nil {
 		return nil, err
 	}
@@ -88752,6 +88804,40 @@ func NewCreateScheduleRequestWithBody(server string, workspace WorkspaceId, cont
 	return req, nil
 }
 
+// NewGetDefaultScheduleHandlersRequest generates requests for GetDefaultScheduleHandlers
+func NewGetDefaultScheduleHandlersRequest(server string, workspace WorkspaceId) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/schedules/default_handlers", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewDeleteScheduleRequest generates requests for DeleteSchedule
 func NewDeleteScheduleRequest(server string, workspace WorkspaceId, path Path) (*http.Request, error) {
 	var err error
@@ -100378,6 +100464,53 @@ func NewApplyWorkspaceSettingsDocumentRequestWithBody(server string, workspace W
 	return req, nil
 }
 
+// NewSetWorkspaceSlackAppTokenRequest calls the generic SetWorkspaceSlackAppToken builder with application/json body
+func NewSetWorkspaceSlackAppTokenRequest(server string, workspace WorkspaceId, body SetWorkspaceSlackAppTokenJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewSetWorkspaceSlackAppTokenRequestWithBody(server, workspace, "application/json", bodyReader)
+}
+
+// NewSetWorkspaceSlackAppTokenRequestWithBody generates requests for SetWorkspaceSlackAppToken with any type of body
+func NewSetWorkspaceSlackAppTokenRequestWithBody(server string, workspace WorkspaceId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/workspaces/slack_app_token", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewDeleteWorkspaceSlackOauthConfigRequest generates requests for DeleteWorkspaceSlackOauthConfig
 func NewDeleteWorkspaceSlackOauthConfigRequest(server string, workspace WorkspaceId) (*http.Request, error) {
 	var err error
@@ -104658,6 +104791,9 @@ type ClientWithResponsesInterface interface {
 
 	CreateScheduleWithResponse(ctx context.Context, workspace WorkspaceId, body CreateScheduleJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateScheduleResponse, error)
 
+	// GetDefaultScheduleHandlersWithResponse request
+	GetDefaultScheduleHandlersWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*GetDefaultScheduleHandlersResponse, error)
+
 	// DeleteScheduleWithResponse request
 	DeleteScheduleWithResponse(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*DeleteScheduleResponse, error)
 
@@ -105526,6 +105662,11 @@ type ClientWithResponsesInterface interface {
 	ApplyWorkspaceSettingsDocumentWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ApplyWorkspaceSettingsDocumentResponse, error)
 
 	ApplyWorkspaceSettingsDocumentWithResponse(ctx context.Context, workspace WorkspaceId, body ApplyWorkspaceSettingsDocumentJSONRequestBody, reqEditors ...RequestEditorFn) (*ApplyWorkspaceSettingsDocumentResponse, error)
+
+	// SetWorkspaceSlackAppTokenWithBodyWithResponse request with any body
+	SetWorkspaceSlackAppTokenWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetWorkspaceSlackAppTokenResponse, error)
+
+	SetWorkspaceSlackAppTokenWithResponse(ctx context.Context, workspace WorkspaceId, body SetWorkspaceSlackAppTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*SetWorkspaceSlackAppTokenResponse, error)
 
 	// DeleteWorkspaceSlackOauthConfigWithResponse request
 	DeleteWorkspaceSlackOauthConfigWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*DeleteWorkspaceSlackOauthConfigResponse, error)
@@ -124215,6 +124356,45 @@ func (r CreateScheduleResponse) StatusCode() int {
 	return 0
 }
 
+type GetDefaultScheduleHandlersResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Error *struct {
+			ErrorHandlerExtraArgs *map[string]interface{} `json:"errorHandlerExtraArgs"`
+			ErrorHandlerPath      *string                 `json:"errorHandlerPath,omitempty"`
+			FailedExact           *bool                   `json:"failedExact"`
+			FailedTimes           *int                    `json:"failedTimes"`
+			WsErrorHandlerMuted   *bool                   `json:"wsErrorHandlerMuted"`
+		} `json:"error"`
+		Recovery *struct {
+			RecoveredTimes           *int                    `json:"recoveredTimes"`
+			RecoveryHandlerExtraArgs *map[string]interface{} `json:"recoveryHandlerExtraArgs"`
+			RecoveryHandlerPath      *string                 `json:"recoveryHandlerPath,omitempty"`
+		} `json:"recovery"`
+		Success *struct {
+			SuccessHandlerExtraArgs *map[string]interface{} `json:"successHandlerExtraArgs"`
+			SuccessHandlerPath      *string                 `json:"successHandlerPath,omitempty"`
+		} `json:"success"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetDefaultScheduleHandlersResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetDefaultScheduleHandlersResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type DeleteScheduleResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -129840,6 +130020,27 @@ func (r ApplyWorkspaceSettingsDocumentResponse) StatusCode() int {
 	return 0
 }
 
+type SetWorkspaceSlackAppTokenResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r SetWorkspaceSlackAppTokenResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r SetWorkspaceSlackAppTokenResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type DeleteWorkspaceSlackOauthConfigResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -129865,6 +130066,8 @@ type GetWorkspaceSlackOauthConfigResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *struct {
+		// SlackAppToken The app-level token for Socket Mode, masked with *** if set
+		SlackAppToken      *string `json:"slack_app_token"`
 		SlackOauthClientId *string `json:"slack_oauth_client_id"`
 
 		// SlackOauthClientSecret Masked with *** if set
@@ -139699,6 +139902,15 @@ func (c *ClientWithResponses) CreateScheduleWithResponse(ctx context.Context, wo
 	return ParseCreateScheduleResponse(rsp)
 }
 
+// GetDefaultScheduleHandlersWithResponse request returning *GetDefaultScheduleHandlersResponse
+func (c *ClientWithResponses) GetDefaultScheduleHandlersWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*GetDefaultScheduleHandlersResponse, error) {
+	rsp, err := c.GetDefaultScheduleHandlers(ctx, workspace, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetDefaultScheduleHandlersResponse(rsp)
+}
+
 // DeleteScheduleWithResponse request returning *DeleteScheduleResponse
 func (c *ClientWithResponses) DeleteScheduleWithResponse(ctx context.Context, workspace WorkspaceId, path Path, reqEditors ...RequestEditorFn) (*DeleteScheduleResponse, error) {
 	rsp, err := c.DeleteSchedule(ctx, workspace, path, reqEditors...)
@@ -142492,6 +142704,23 @@ func (c *ClientWithResponses) ApplyWorkspaceSettingsDocumentWithResponse(ctx con
 		return nil, err
 	}
 	return ParseApplyWorkspaceSettingsDocumentResponse(rsp)
+}
+
+// SetWorkspaceSlackAppTokenWithBodyWithResponse request with arbitrary body returning *SetWorkspaceSlackAppTokenResponse
+func (c *ClientWithResponses) SetWorkspaceSlackAppTokenWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*SetWorkspaceSlackAppTokenResponse, error) {
+	rsp, err := c.SetWorkspaceSlackAppTokenWithBody(ctx, workspace, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetWorkspaceSlackAppTokenResponse(rsp)
+}
+
+func (c *ClientWithResponses) SetWorkspaceSlackAppTokenWithResponse(ctx context.Context, workspace WorkspaceId, body SetWorkspaceSlackAppTokenJSONRequestBody, reqEditors ...RequestEditorFn) (*SetWorkspaceSlackAppTokenResponse, error) {
+	rsp, err := c.SetWorkspaceSlackAppToken(ctx, workspace, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseSetWorkspaceSlackAppTokenResponse(rsp)
 }
 
 // DeleteWorkspaceSlackOauthConfigWithResponse request returning *DeleteWorkspaceSlackOauthConfigResponse
@@ -161643,6 +161872,49 @@ func ParseCreateScheduleResponse(rsp *http.Response) (*CreateScheduleResponse, e
 	return response, nil
 }
 
+// ParseGetDefaultScheduleHandlersResponse parses an HTTP response from a GetDefaultScheduleHandlersWithResponse call
+func ParseGetDefaultScheduleHandlersResponse(rsp *http.Response) (*GetDefaultScheduleHandlersResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetDefaultScheduleHandlersResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Error *struct {
+				ErrorHandlerExtraArgs *map[string]interface{} `json:"errorHandlerExtraArgs"`
+				ErrorHandlerPath      *string                 `json:"errorHandlerPath,omitempty"`
+				FailedExact           *bool                   `json:"failedExact"`
+				FailedTimes           *int                    `json:"failedTimes"`
+				WsErrorHandlerMuted   *bool                   `json:"wsErrorHandlerMuted"`
+			} `json:"error"`
+			Recovery *struct {
+				RecoveredTimes           *int                    `json:"recoveredTimes"`
+				RecoveryHandlerExtraArgs *map[string]interface{} `json:"recoveryHandlerExtraArgs"`
+				RecoveryHandlerPath      *string                 `json:"recoveryHandlerPath,omitempty"`
+			} `json:"recovery"`
+			Success *struct {
+				SuccessHandlerExtraArgs *map[string]interface{} `json:"successHandlerExtraArgs"`
+				SuccessHandlerPath      *string                 `json:"successHandlerPath,omitempty"`
+			} `json:"success"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseDeleteScheduleResponse parses an HTTP response from a DeleteScheduleWithResponse call
 func ParseDeleteScheduleResponse(rsp *http.Response) (*DeleteScheduleResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -167369,6 +167641,22 @@ func ParseApplyWorkspaceSettingsDocumentResponse(rsp *http.Response) (*ApplyWork
 	return response, nil
 }
 
+// ParseSetWorkspaceSlackAppTokenResponse parses an HTTP response from a SetWorkspaceSlackAppTokenWithResponse call
+func ParseSetWorkspaceSlackAppTokenResponse(rsp *http.Response) (*SetWorkspaceSlackAppTokenResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &SetWorkspaceSlackAppTokenResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
 // ParseDeleteWorkspaceSlackOauthConfigResponse parses an HTTP response from a DeleteWorkspaceSlackOauthConfigWithResponse call
 func ParseDeleteWorkspaceSlackOauthConfigResponse(rsp *http.Response) (*DeleteWorkspaceSlackOauthConfigResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -167401,6 +167689,8 @@ func ParseGetWorkspaceSlackOauthConfigResponse(rsp *http.Response) (*GetWorkspac
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
+			// SlackAppToken The app-level token for Socket Mode, masked with *** if set
+			SlackAppToken      *string `json:"slack_app_token"`
 			SlackOauthClientId *string `json:"slack_oauth_client_id"`
 
 			// SlackOauthClientSecret Masked with *** if set
