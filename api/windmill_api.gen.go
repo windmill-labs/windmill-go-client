@@ -1550,6 +1550,11 @@ const (
 	Static SchemasStaticTransformType = "static"
 )
 
+// Defines values for SchemasTryCatchType.
+const (
+	Trycatch SchemasTryCatchType = "trycatch"
+)
+
 // Defines values for SchemasWhileloopFlowType.
 const (
 	Whileloopflow SchemasWhileloopFlowType = "whileloopflow"
@@ -5031,10 +5036,12 @@ type FlowPreview struct {
 
 // FlowStatus defines model for FlowStatus.
 type FlowStatus struct {
-	// ContinuedOnError On a root flow, the steps at any depth that failed and that the flow went past because of continue_on_error (at most 100).
+	// ContinuedOnError On a root flow, the steps at any depth that failed and that the flow went past because of continue_on_error, or whose error a trycatch step caught (at most 100).
 	ContinuedOnError *[]struct {
-		Id  string             `json:"id"`
-		Job openapi_types.UUID `json:"job"`
+		// Caught The step is a trycatch step that caught the failure of its 'try'
+		Caught *bool              `json:"caught,omitempty"`
+		Id     string             `json:"id"`
+		Job    openapi_types.UUID `json:"job"`
 	} `json:"continued_on_error,omitempty"`
 	FailureModule struct {
 		AgentActions *[]FlowStatus_FailureModule_AgentActions_Item `json:"agent_actions,omitempty"`
@@ -5058,6 +5065,9 @@ type FlowStatus struct {
 			Branch int `json:"branch"`
 			Len    int `json:"len"`
 		} `json:"branchall,omitempty"`
+
+		// CaughtJob On a trycatch step whose 'catch' runs or ran, the run of its failed 'try'. The run of 'catch' is then in 'job'
+		CaughtJob        *openapi_types.UUID   `json:"caught_job,omitempty"`
 		Count            *int                  `json:"count,omitempty"`
 		FailedRetries    *[]openapi_types.UUID `json:"failed_retries,omitempty"`
 		FlowJobs         *[]string             `json:"flow_jobs,omitempty"`
@@ -10110,6 +10120,9 @@ type SchemasFlowStatusModule struct {
 		Branch int `json:"branch"`
 		Len    int `json:"len"`
 	} `json:"branchall,omitempty"`
+
+	// CaughtJob On a trycatch step whose 'catch' runs or ran, the run of its failed 'try'. The run of 'catch' is then in 'job'
+	CaughtJob        *openapi_types.UUID   `json:"caught_job,omitempty"`
 	Count            *int                  `json:"count,omitempty"`
 	FailedRetries    *[]openapi_types.UUID `json:"failed_retries,omitempty"`
 	FlowJobs         *[]string             `json:"flow_jobs,omitempty"`
@@ -10537,6 +10550,22 @@ type SchemasStopAfterIf struct {
 	// SkipIfStopped If true, following steps are skipped when this condition triggers
 	SkipIfStopped *bool `json:"skip_if_stopped,omitempty"`
 }
+
+// SchemasTryCatch Runs the steps in 'try' and, when one of them fails after its own retries, the steps in 'catch', which read the error as 'error'. A caught error does not fail the flow or run its failure_module. A cancel, the timeout of the whole flow, a worker crash and an out of memory kill are never caught. The result of the step is the result of the last step that ran
+type SchemasTryCatch struct {
+	// Catch Steps to execute when a step in 'try' fails. Their expressions read the caught error as 'error', with 'error.name', 'error.message', 'error.stack' and 'error.step_id'. If empty, the error is ignored
+	Catch []SchemasFlowModule `json:"catch"`
+
+	// CatchIf JavaScript expression that returns true to handle the error with 'catch'. Use 'error' for the error, 'flow_input' and 'results.step_id' for steps before this one. If absent, every error is caught. When false, the step fails with the error of 'try'
+	CatchIf *string `json:"catch_if,omitempty"`
+
+	// Try Steps to execute first
+	Try  []SchemasFlowModule `json:"try"`
+	Type SchemasTryCatchType `json:"type"`
+}
+
+// SchemasTryCatchType defines model for SchemasTryCatch.Type.
+type SchemasTryCatchType string
 
 // SchemasWhileloopFlow Executes nested modules repeatedly until stopped. The implicit iterator is the iteration counter, so 'flow_input.iter.value' equals 'flow_input.iter.index' (0, 1, 2, ...) and never carries state. To carry state across iterations, a step reads its own previous-iteration result via 'results.<its_own_id>' with a first-iteration fallback - the loop's stop_after_if must then be on that inner step (a plain single-step body with stop_after_if on the loop module does not resolve 'results' across iterations and never terminates); plain counters can instead be derived from 'flow_input.iter.index', which works in every configuration. stop_after_if is evaluated after each iteration - on the loop module 'result' is the last iteration's result
 type SchemasWhileloopFlow struct {
@@ -14380,7 +14409,7 @@ type RestartFlowAtStepJSONBody struct {
 	// FromFailedStep with `failed_only`, resume each failed iteration (branch) at the step where it failed, keeping the steps before it, rather than rerunning it from its first step.
 	FromFailedStep *bool `json:"from_failed_step,omitempty"`
 
-	// NestedPath path of additional steps to descend into AFTER `step_id`. Each entry represents one level of nesting inside the spawned child of the previous level's container (BranchOne / sequential ForLoop iteration / Subflow). When non-empty, the actual restart point is the LAST entry's step_id.
+	// NestedPath path of additional steps to descend into AFTER `step_id`. Each entry represents one level of nesting inside the spawned child of the previous level's container (BranchOne / the `try` of a try/catch / sequential ForLoop iteration / Subflow). When non-empty, the actual restart point is the LAST entry's step_id.
 	NestedPath *[]struct {
 		// BranchOrIterationN for ForLoop containers, the iteration to restart at (0-based; iterations 0..n-1 are preserved)
 		BranchOrIterationN *int `json:"branch_or_iteration_n,omitempty"`
@@ -15087,9 +15116,10 @@ type GetCompletedJobResultParams struct {
 type GetCompletedJobResultMaybeParams struct {
 	GetStarted *GetStarted `form:"get_started,omitempty" json:"get_started,omitempty"`
 
-	// WaitForChild Set by a job's SDK wait helpers when the calling job is blocked until this job, its
-	// child, completes. If every worker of the child's tag is held by such a waiting parent,
-	// the child can never start, and the request fails with 409 instead of the wait hanging.
+	// WaitForChild Set by a job's SDK wait helpers when the calling job is blocked until this job
+	// completes. If this job, or a step of this flow, can never start because every worker
+	// serving its tag is held by such a waiting job, the request fails with 409 instead of
+	// the wait hanging.
 	// Leave unset for a plain status read.
 	WaitForChild *bool `form:"wait_for_child,omitempty" json:"wait_for_child,omitempty"`
 }
@@ -15249,6 +15279,11 @@ type SetKafkaTriggerModeJSONBody struct {
 // TestKafkaConnectionJSONBody defines parameters for TestKafkaConnection.
 type TestKafkaConnectionJSONBody struct {
 	Connection map[string]interface{} `json:"connection"`
+}
+
+// GetLinkPreviewJSONBody defines parameters for GetLinkPreview.
+type GetLinkPreviewJSONBody struct {
+	Url string `json:"url"`
 }
 
 // ListMcpToolsetsParams defines parameters for ListMcpToolsets.
@@ -17652,6 +17687,9 @@ type TestKafkaConnectionJSONRequestBody TestKafkaConnectionJSONBody
 // UpdateKafkaTriggerJSONRequestBody defines body for UpdateKafkaTrigger for application/json ContentType.
 type UpdateKafkaTriggerJSONRequestBody = EditKafkaTrigger
 
+// GetLinkPreviewJSONRequestBody defines body for GetLinkPreview for application/json ContentType.
+type GetLinkPreviewJSONRequestBody GetLinkPreviewJSONBody
+
 // CreateMcpToolsetJSONRequestBody defines body for CreateMcpToolset for application/json ContentType.
 type CreateMcpToolsetJSONRequestBody = CreateMcpToolset
 
@@ -18811,6 +18849,32 @@ func (t *FlowModuleTool) FromSchemasBranchOne(v SchemasBranchOne) error {
 
 // MergeSchemasBranchOne performs a merge with any union data inside the FlowModuleTool, using the provided SchemasBranchOne
 func (t *FlowModuleTool) MergeSchemasBranchOne(v SchemasBranchOne) error {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
+// AsSchemasTryCatch returns the union data inside the FlowModuleTool as a SchemasTryCatch
+func (t FlowModuleTool) AsSchemasTryCatch() (SchemasTryCatch, error) {
+	var body SchemasTryCatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSchemasTryCatch overwrites any union data inside the FlowModuleTool as the provided SchemasTryCatch
+func (t *FlowModuleTool) FromSchemasTryCatch(v SchemasTryCatch) error {
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSchemasTryCatch performs a merge with any union data inside the FlowModuleTool, using the provided SchemasTryCatch
+func (t *FlowModuleTool) MergeSchemasTryCatch(v SchemasTryCatch) error {
 	b, err := json.Marshal(v)
 	if err != nil {
 		return err
@@ -20015,6 +20079,34 @@ func (t *SchemasFlowModuleValue) MergeSchemasBranchOne(v SchemasBranchOne) error
 	return err
 }
 
+// AsSchemasTryCatch returns the union data inside the SchemasFlowModuleValue as a SchemasTryCatch
+func (t SchemasFlowModuleValue) AsSchemasTryCatch() (SchemasTryCatch, error) {
+	var body SchemasTryCatch
+	err := json.Unmarshal(t.union, &body)
+	return body, err
+}
+
+// FromSchemasTryCatch overwrites any union data inside the SchemasFlowModuleValue as the provided SchemasTryCatch
+func (t *SchemasFlowModuleValue) FromSchemasTryCatch(v SchemasTryCatch) error {
+	v.Type = "trycatch"
+	b, err := json.Marshal(v)
+	t.union = b
+	return err
+}
+
+// MergeSchemasTryCatch performs a merge with any union data inside the SchemasFlowModuleValue, using the provided SchemasTryCatch
+func (t *SchemasFlowModuleValue) MergeSchemasTryCatch(v SchemasTryCatch) error {
+	v.Type = "trycatch"
+	b, err := json.Marshal(v)
+	if err != nil {
+		return err
+	}
+
+	merged, err := runtime.JSONMerge(t.union, b)
+	t.union = merged
+	return err
+}
+
 // AsSchemasBranchAll returns the union data inside the SchemasFlowModuleValue as a SchemasBranchAll
 func (t SchemasFlowModuleValue) AsSchemasBranchAll() (SchemasBranchAll, error) {
 	var body SchemasBranchAll
@@ -20159,6 +20251,8 @@ func (t SchemasFlowModuleValue) ValueByDiscriminator() (interface{}, error) {
 		return t.AsSchemasRawScript()
 	case "script":
 		return t.AsSchemasPathScript()
+	case "trycatch":
+		return t.AsSchemasTryCatch()
 	case "whileloopflow":
 		return t.AsSchemasWhileloopFlow()
 	default:
@@ -23194,6 +23288,11 @@ type ClientInterface interface {
 	UpdateKafkaTriggerWithBody(ctx context.Context, workspace WorkspaceId, path Path, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	UpdateKafkaTrigger(ctx context.Context, workspace WorkspaceId, path Path, body UpdateKafkaTriggerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetLinkPreviewWithBody request with any body
+	GetLinkPreviewWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	GetLinkPreview(ctx context.Context, workspace WorkspaceId, body GetLinkPreviewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListMcpRunnableTools request
 	ListMcpRunnableTools(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -35050,6 +35149,30 @@ func (c *Client) UpdateKafkaTriggerWithBody(ctx context.Context, workspace Works
 
 func (c *Client) UpdateKafkaTrigger(ctx context.Context, workspace WorkspaceId, path Path, body UpdateKafkaTriggerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateKafkaTriggerRequest(c.Server, workspace, path, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetLinkPreviewWithBody(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetLinkPreviewRequestWithBody(c.Server, workspace, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetLinkPreview(ctx context.Context, workspace WorkspaceId, body GetLinkPreviewJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetLinkPreviewRequest(c.Server, workspace, body)
 	if err != nil {
 		return nil, err
 	}
@@ -81753,6 +81876,53 @@ func NewUpdateKafkaTriggerRequestWithBody(server string, workspace WorkspaceId, 
 	return req, nil
 }
 
+// NewGetLinkPreviewRequest calls the generic GetLinkPreview builder with application/json body
+func NewGetLinkPreviewRequest(server string, workspace WorkspaceId, body GetLinkPreviewJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewGetLinkPreviewRequestWithBody(server, workspace, "application/json", bodyReader)
+}
+
+// NewGetLinkPreviewRequestWithBody generates requests for GetLinkPreview with any type of body
+func NewGetLinkPreviewRequestWithBody(server string, workspace WorkspaceId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithLocation("simple", false, "workspace", runtime.ParamLocationPath, workspace)
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/w/%s/link_preview", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListMcpRunnableToolsRequest generates requests for ListMcpRunnableTools
 func NewListMcpRunnableToolsRequest(server string, workspace WorkspaceId) (*http.Request, error) {
 	var err error
@@ -104328,6 +104498,11 @@ type ClientWithResponsesInterface interface {
 
 	UpdateKafkaTriggerWithResponse(ctx context.Context, workspace WorkspaceId, path Path, body UpdateKafkaTriggerJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateKafkaTriggerResponse, error)
 
+	// GetLinkPreviewWithBodyWithResponse request with any body
+	GetLinkPreviewWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetLinkPreviewResponse, error)
+
+	GetLinkPreviewWithResponse(ctx context.Context, workspace WorkspaceId, body GetLinkPreviewJSONRequestBody, reqEditors ...RequestEditorFn) (*GetLinkPreviewResponse, error)
+
 	// ListMcpRunnableToolsWithResponse request
 	ListMcpRunnableToolsWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*ListMcpRunnableToolsResponse, error)
 
@@ -108882,7 +109057,7 @@ type GetInstanceUiResponse struct {
 		ApiBaseUrlAppliesTo *interface{} `json:"api_base_url_applies_to,omitempty"`
 		InstanceBanner      *interface{} `json:"instance_banner,omitempty"`
 
-		// PublicAppDomain on Windmill Cloud, the domain anonymous apps are served from (PUBLIC_APP_DOMAIN), null elsewhere
+		// PublicAppDomain on Windmill Cloud, the domain anonymous apps and HTTP routes without authentication are served from (PUBLIC_APP_DOMAIN), null elsewhere
 		PublicAppDomain *string `json:"public_app_domain"`
 	}
 }
@@ -121312,6 +121487,32 @@ func (r UpdateKafkaTriggerResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r UpdateKafkaTriggerResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetLinkPreviewResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Description *string `json:"description,omitempty"`
+		SiteName    *string `json:"site_name,omitempty"`
+		Title       *string `json:"title,omitempty"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetLinkPreviewResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetLinkPreviewResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -138425,6 +138626,23 @@ func (c *ClientWithResponses) UpdateKafkaTriggerWithResponse(ctx context.Context
 	return ParseUpdateKafkaTriggerResponse(rsp)
 }
 
+// GetLinkPreviewWithBodyWithResponse request with arbitrary body returning *GetLinkPreviewResponse
+func (c *ClientWithResponses) GetLinkPreviewWithBodyWithResponse(ctx context.Context, workspace WorkspaceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*GetLinkPreviewResponse, error) {
+	rsp, err := c.GetLinkPreviewWithBody(ctx, workspace, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetLinkPreviewResponse(rsp)
+}
+
+func (c *ClientWithResponses) GetLinkPreviewWithResponse(ctx context.Context, workspace WorkspaceId, body GetLinkPreviewJSONRequestBody, reqEditors ...RequestEditorFn) (*GetLinkPreviewResponse, error) {
+	rsp, err := c.GetLinkPreview(ctx, workspace, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetLinkPreviewResponse(rsp)
+}
+
 // ListMcpRunnableToolsWithResponse request returning *ListMcpRunnableToolsResponse
 func (c *ClientWithResponses) ListMcpRunnableToolsWithResponse(ctx context.Context, workspace WorkspaceId, reqEditors ...RequestEditorFn) (*ListMcpRunnableToolsResponse, error) {
 	rsp, err := c.ListMcpRunnableTools(ctx, workspace, reqEditors...)
@@ -146367,7 +146585,7 @@ func ParseGetInstanceUiResponse(rsp *http.Response) (*GetInstanceUiResponse, err
 			ApiBaseUrlAppliesTo *interface{} `json:"api_base_url_applies_to,omitempty"`
 			InstanceBanner      *interface{} `json:"instance_banner,omitempty"`
 
-			// PublicAppDomain on Windmill Cloud, the domain anonymous apps are served from (PUBLIC_APP_DOMAIN), null elsewhere
+			// PublicAppDomain on Windmill Cloud, the domain anonymous apps and HTTP routes without authentication are served from (PUBLIC_APP_DOMAIN), null elsewhere
 			PublicAppDomain *string `json:"public_app_domain"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
@@ -158824,6 +159042,36 @@ func ParseUpdateKafkaTriggerResponse(rsp *http.Response) (*UpdateKafkaTriggerRes
 	response := &UpdateKafkaTriggerResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseGetLinkPreviewResponse parses an HTTP response from a GetLinkPreviewWithResponse call
+func ParseGetLinkPreviewResponse(rsp *http.Response) (*GetLinkPreviewResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetLinkPreviewResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Description *string `json:"description,omitempty"`
+			SiteName    *string `json:"site_name,omitempty"`
+			Title       *string `json:"title,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
 	}
 
 	return response, nil
