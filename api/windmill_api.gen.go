@@ -2711,7 +2711,7 @@ type AzureTriggerData struct {
 	AzureMode         AzureMode `json:"azure_mode"`
 	AzureResourcePath string    `json:"azure_resource_path"`
 
-	// BaseEndpoint Base URL for push delivery endpoints (push modes only).
+	// BaseEndpoint Base URL for push delivery endpoints (push modes only). Omitted, a new trigger uses the instance's API base URL and an existing one keeps the URL its subscription has.
 	BaseEndpoint *string `json:"base_endpoint,omitempty"`
 
 	// ErrorHandlerArgs The arguments to pass to the script or flow
@@ -3685,6 +3685,9 @@ type EditAmqpTrigger struct {
 	// AmqpResourcePath Path to the AMQP resource containing broker connection configuration
 	AmqpResourcePath string `json:"amqp_resource_path"`
 
+	// ApplyMode Also apply `mode`, which an update of this kind of trigger otherwise ignores. A fork keeps its own mode either way
+	ApplyMode *bool `json:"apply_mode,omitempty"`
+
 	// ErrorHandlerArgs The arguments to pass to the script or flow
 	ErrorHandlerArgs *ScriptArgs `json:"error_handler_args,omitempty"`
 
@@ -3882,6 +3885,9 @@ type EditHttpTrigger struct {
 
 // EditKafkaTrigger defines model for EditKafkaTrigger.
 type EditKafkaTrigger struct {
+	// ApplyMode Also apply `mode`, which an update of this kind of trigger otherwise ignores. A fork keeps its own mode either way
+	ApplyMode *bool `json:"apply_mode,omitempty"`
+
 	// AutoCommit When true (default), offsets are committed automatically after receiving each message. When false, you must manually commit offsets using the commit_offsets endpoint.
 	AutoCommit *bool `json:"auto_commit,omitempty"`
 
@@ -3909,6 +3915,9 @@ type EditKafkaTrigger struct {
 	// KafkaResourcePath Path to the Kafka resource containing connection configuration
 	KafkaResourcePath string    `json:"kafka_resource_path"`
 	Labels            *[]string `json:"labels,omitempty"`
+
+	// Mode job trigger mode
+	Mode *TriggerMode `json:"mode,omitempty"`
 
 	// Path The unique Windmill path for this trigger. Must be of the form `u/<user>/<path>` or `f/<folder>/<path>`. This is the trigger object path, not the HTTP route path.
 	Path string `json:"path"`
@@ -3940,6 +3949,9 @@ type EditKafkaTriggerFilterLogic string
 
 // EditMqttTrigger defines model for EditMqttTrigger.
 type EditMqttTrigger struct {
+	// ApplyMode Also apply `mode`, which an update of this kind of trigger otherwise ignores. A fork keeps its own mode either way
+	ApplyMode *bool `json:"apply_mode,omitempty"`
+
 	// ClientId MQTT client ID for this connection
 	ClientId      *string            `json:"client_id"`
 	ClientVersion *MqttClientVersion `json:"client_version,omitempty"`
@@ -3983,6 +3995,9 @@ type EditMqttTrigger struct {
 
 // EditNatsTrigger defines model for EditNatsTrigger.
 type EditNatsTrigger struct {
+	// ApplyMode Also apply `mode`, which an update of this kind of trigger otherwise ignores. A fork keeps its own mode either way
+	ApplyMode *bool `json:"apply_mode,omitempty"`
+
 	// ConsumerName JetStream consumer name (required when use_jetstream is true)
 	ConsumerName *string `json:"consumer_name"`
 
@@ -3995,6 +4010,9 @@ type EditNatsTrigger struct {
 	// IsFlow True if script_path points to a flow, false if it points to a script
 	IsFlow bool      `json:"is_flow"`
 	Labels *[]string `json:"labels,omitempty"`
+
+	// Mode job trigger mode
+	Mode *TriggerMode `json:"mode,omitempty"`
 
 	// NatsResourcePath Path to the NATS resource containing connection configuration
 	NatsResourcePath string `json:"nats_resource_path"`
@@ -4026,6 +4044,9 @@ type EditNatsTrigger struct {
 
 // EditPostgresTrigger defines model for EditPostgresTrigger.
 type EditPostgresTrigger struct {
+	// ApplyMode Also apply `mode`, which an update of this kind of trigger otherwise ignores. A fork keeps its own mode either way
+	ApplyMode *bool `json:"apply_mode,omitempty"`
+
 	// ErrorHandlerArgs The arguments to pass to the script or flow
 	ErrorHandlerArgs *ScriptArgs `json:"error_handler_args,omitempty"`
 
@@ -4108,8 +4129,11 @@ type EditSchedule struct {
 	Description *string `json:"description"`
 
 	// DynamicSkip Path to a script that validates scheduled datetimes. Receives scheduled_for datetime and returns boolean to skip (true) or run (false)
-	DynamicSkip *string   `json:"dynamic_skip"`
-	Labels      *[]string `json:"labels,omitempty"`
+	DynamicSkip *string `json:"dynamic_skip"`
+
+	// IsFlow True if script_path points to a flow, false if it points to a script. Read only when script_path is set too
+	IsFlow *bool     `json:"is_flow,omitempty"`
+	Labels *[]string `json:"labels,omitempty"`
 
 	// NoFlowOverlap If true, skip this schedule's execution if the previous run is still in progress (prevents concurrent runs)
 	NoFlowOverlap *bool `json:"no_flow_overlap,omitempty"`
@@ -4156,6 +4180,9 @@ type EditSchedule struct {
 	// Schedule Cron expression with 6 fields (seconds, minutes, hours, day of month, month, day of week). Example '0 0 12 * * *' for daily at noon
 	Schedule string `json:"schedule"`
 
+	// ScriptPath Path to the script or flow to trigger. Changes the current one only when is_flow is set too
+	ScriptPath *string `json:"script_path,omitempty"`
+
 	// Summary Short summary describing the purpose of this schedule
 	Summary *string `json:"summary"`
 
@@ -4171,6 +4198,8 @@ type EditSchedule struct {
 
 // EditSqsTrigger defines model for EditSqsTrigger.
 type EditSqsTrigger struct {
+	// ApplyMode Also apply `mode`, which an update of this kind of trigger otherwise ignores. A fork keeps its own mode either way
+	ApplyMode           *bool               `json:"apply_mode,omitempty"`
 	AwsAuthResourceType AwsAuthResourceType `json:"aws_auth_resource_type"`
 
 	// AwsResourcePath Path to the AWS resource containing credentials or OIDC configuration
@@ -4277,6 +4306,9 @@ type EditVariableExpirationHandler struct {
 
 // EditWebsocketTrigger defines model for EditWebsocketTrigger.
 type EditWebsocketTrigger struct {
+	// ApplyMode Also apply `mode`, which an update of this kind of trigger otherwise ignores. A fork keeps its own mode either way
+	ApplyMode *bool `json:"apply_mode,omitempty"`
+
 	// CanReturnErrorResult If true, error results are sent back through the WebSocket
 	CanReturnErrorResult bool `json:"can_return_error_result"`
 
@@ -4302,6 +4334,9 @@ type EditWebsocketTrigger struct {
 	// IsFlow True if script_path points to a flow, false if it points to a script
 	IsFlow bool      `json:"is_flow"`
 	Labels *[]string `json:"labels,omitempty"`
+
+	// Mode job trigger mode
+	Mode *TriggerMode `json:"mode,omitempty"`
 
 	// Path The unique Windmill path for this trigger. Must be of the form `u/<user>/<path>` or `f/<folder>/<path>`. This is the trigger object path, not the HTTP route path.
 	Path string `json:"path"`
@@ -5334,7 +5369,7 @@ type GcpTriggerData struct {
 	// AutoAcknowledgeMsg If true, automatically acknowledge messages after processing.
 	AutoAcknowledgeMsg *bool `json:"auto_acknowledge_msg,omitempty"`
 
-	// BaseEndpoint Base URL for push delivery endpoint.
+	// BaseEndpoint Base URL for push delivery endpoint. Omitted, a new trigger uses the instance's API base URL and an existing one keeps the URL its subscription has.
 	BaseEndpoint *string `json:"base_endpoint,omitempty"`
 
 	// DeliveryConfig Configuration for push delivery mode.
