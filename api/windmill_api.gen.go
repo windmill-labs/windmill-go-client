@@ -7718,6 +7718,9 @@ type ProtectionRuleset struct {
 	// BypassUsers Users that can bypass this ruleset
 	BypassUsers RuleBypasserUsers `json:"bypass_users"`
 
+	// Bypassers Groups and users exempt from the ruleset. A row without `kinds` exempts from every rule, for every kind of item, and is also what `bypass_groups` and `bypass_users` list: in a request, state either those two or `bypassers`. A row with `kinds` exempts from `DisableDirectDeployment` and `RestrictDeployToDeployers` only, for those kinds of item; folder permissions and role rights still apply. On update, omitting `bypassers` leaves the rows with `kinds` unchanged.
+	Bypassers *RuleBypassers `json:"bypassers,omitempty"`
+
 	// ForkRoleMapping Role a member of this workspace gets in a fork of it, keyed by the role it holds here. Unmapped roles carry over unchanged; where two rulesets map the same role, the first by name wins. On update, omitting it leaves the stored mapping unchanged.
 	ForkRoleMapping *ForkRoleMapping `json:"fork_role_mapping,omitempty"`
 
@@ -8218,6 +8221,15 @@ type RuleBypasserGroups = []string
 
 // RuleBypasserUsers Users that can bypass this ruleset
 type RuleBypasserUsers = []string
+
+// RuleBypassers Groups and users exempt from the ruleset. A row without `kinds` exempts from every rule, for every kind of item, and is also what `bypass_groups` and `bypass_users` list: in a request, state either those two or `bypassers`. A row with `kinds` exempts from `DisableDirectDeployment` and `RestrictDeployToDeployers` only, for those kinds of item; folder permissions and role rights still apply. On update, omitting `bypassers` leaves the rows with `kinds` unchanged.
+type RuleBypassers = []struct {
+	Groups *[]string `json:"groups,omitempty"`
+
+	// Kinds Among `schedule`, `http`, `websocket`, `postgres`, `kafka`, `nats`, `mqtt`, `amqp`, `sqs`, `gcp`, `azure`, `email`, `nextcloud`, `google` and `github`.
+	Kinds *[]string `json:"kinds,omitempty"`
+	Users *[]string `json:"users,omitempty"`
+}
 
 // RunnableItem A row in the merged runnables listing. `type` is the discriminator;
 // kind-specific fields (hash/language/kind for scripts, execution_mode/
@@ -16768,10 +16780,13 @@ type GetPremiumInfoParams struct {
 // CreateProtectionRuleJSONBody defines parameters for CreateProtectionRule.
 type CreateProtectionRuleJSONBody struct {
 	// BypassGroups Groups that can bypass this ruleset
-	BypassGroups RuleBypasserGroups `json:"bypass_groups"`
+	BypassGroups *RuleBypasserGroups `json:"bypass_groups,omitempty"`
 
 	// BypassUsers Users that can bypass this ruleset
-	BypassUsers RuleBypasserUsers `json:"bypass_users"`
+	BypassUsers *RuleBypasserUsers `json:"bypass_users,omitempty"`
+
+	// Bypassers Groups and users exempt from the ruleset. A row without `kinds` exempts from every rule, for every kind of item, and is also what `bypass_groups` and `bypass_users` list: in a request, state either those two or `bypassers`. A row with `kinds` exempts from `DisableDirectDeployment` and `RestrictDeployToDeployers` only, for those kinds of item; folder permissions and role rights still apply. On update, omitting `bypassers` leaves the rows with `kinds` unchanged.
+	Bypassers *RuleBypassers `json:"bypassers,omitempty"`
 
 	// ForkRoleMapping Role a member of this workspace gets in a fork of it, keyed by the role it holds here. Unmapped roles carry over unchanged; where two rulesets map the same role, the first by name wins. On update, omitting it leaves the stored mapping unchanged.
 	ForkRoleMapping *ForkRoleMapping `json:"fork_role_mapping,omitempty"`
@@ -16786,10 +16801,13 @@ type CreateProtectionRuleJSONBody struct {
 // UpdateProtectionRuleJSONBody defines parameters for UpdateProtectionRule.
 type UpdateProtectionRuleJSONBody struct {
 	// BypassGroups Groups that can bypass this ruleset
-	BypassGroups RuleBypasserGroups `json:"bypass_groups"`
+	BypassGroups *RuleBypasserGroups `json:"bypass_groups,omitempty"`
 
 	// BypassUsers Users that can bypass this ruleset
-	BypassUsers RuleBypasserUsers `json:"bypass_users"`
+	BypassUsers *RuleBypasserUsers `json:"bypass_users,omitempty"`
+
+	// Bypassers Groups and users exempt from the ruleset. A row without `kinds` exempts from every rule, for every kind of item, and is also what `bypass_groups` and `bypass_users` list: in a request, state either those two or `bypassers`. A row with `kinds` exempts from `DisableDirectDeployment` and `RestrictDeployToDeployers` only, for those kinds of item; folder permissions and role rights still apply. On update, omitting `bypassers` leaves the rows with `kinds` unchanged.
+	Bypassers *RuleBypassers `json:"bypassers,omitempty"`
 
 	// ForkRoleMapping Role a member of this workspace gets in a fork of it, keyed by the role it holds here. Unmapped roles carry over unchanged; where two rulesets map the same role, the first by name wins. On update, omitting it leaves the stored mapping unchanged.
 	ForkRoleMapping *ForkRoleMapping `json:"fork_role_mapping,omitempty"`
