@@ -16116,6 +16116,9 @@ type ToggleWorkspaceErrorHandlerForScriptJSONBody struct {
 
 // TriggerCiTestsBatchJSONBody defines parameters for TriggerCiTestsBatch.
 type TriggerCiTestsBatchJSONBody struct {
+	// Defer When something is pending, have the server queue the tests itself once nothing
+	// is, or after 10 minutes. The response then has `deferred` set.
+	Defer         *bool `json:"defer,omitempty"`
 	IgnorePending *bool `json:"ignore_pending,omitempty"`
 	Items         []struct {
 		Kind TriggerCiTestsBatchJSONBodyItemsKind `json:"kind"`
@@ -125667,13 +125670,22 @@ type TriggerCiTestsBatchResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
 	JSON200      *struct {
-		JobIds  []openapi_types.UUID `json:"job_ids"`
-		Pending []string             `json:"pending"`
-		Skipped []struct {
+		// Deferred the server queues the tests itself, no other call is needed
+		Deferred bool                 `json:"deferred"`
+		JobIds   []openapi_types.UUID `json:"job_ids"`
+
+		// LockFailed paths the tests read whose latest version has no valid lock. Running such a
+		// script by path runs its last version that did lock
+		LockFailed []string `json:"lock_failed"`
+		Pending    []string `json:"pending"`
+		Skipped    []struct {
 			Reason         string `json:"reason"`
 			TestScriptPath string `json:"test_script_path"`
 			TestedItem     string `json:"tested_item"`
 		} `json:"skipped"`
+
+		// Unsupported CI tests cover the items, but this server runs none
+		Unsupported bool `json:"unsupported"`
 	}
 }
 
@@ -163288,13 +163300,22 @@ func ParseTriggerCiTestsBatchResponse(rsp *http.Response) (*TriggerCiTestsBatchR
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest struct {
-			JobIds  []openapi_types.UUID `json:"job_ids"`
-			Pending []string             `json:"pending"`
-			Skipped []struct {
+			// Deferred the server queues the tests itself, no other call is needed
+			Deferred bool                 `json:"deferred"`
+			JobIds   []openapi_types.UUID `json:"job_ids"`
+
+			// LockFailed paths the tests read whose latest version has no valid lock. Running such a
+			// script by path runs its last version that did lock
+			LockFailed []string `json:"lock_failed"`
+			Pending    []string `json:"pending"`
+			Skipped    []struct {
 				Reason         string `json:"reason"`
 				TestScriptPath string `json:"test_script_path"`
 				TestedItem     string `json:"tested_item"`
 			} `json:"skipped"`
+
+			// Unsupported CI tests cover the items, but this server runs none
+			Unsupported bool `json:"unsupported"`
 		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
