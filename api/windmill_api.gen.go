@@ -21594,6 +21594,9 @@ type ClientInterface interface {
 
 	AcceptInvite(ctx context.Context, body AcceptInviteJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetAccountDeletionPreview request
+	GetAccountDeletionPreview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetRunnable request
 	GetRunnable(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -21625,6 +21628,9 @@ type ClientInterface interface {
 
 	// GlobalUserDelete request
 	GlobalUserDelete(ctx context.Context, email string, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteAccount request
+	DeleteAccount(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetCurrentEmail request
 	GetCurrentEmail(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -27481,6 +27487,18 @@ func (c *Client) AcceptInvite(ctx context.Context, body AcceptInviteJSONRequestB
 	return c.Client.Do(req)
 }
 
+func (c *Client) GetAccountDeletionPreview(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetAccountDeletionPreviewRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) GetRunnable(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetRunnableRequest(c.Server)
 	if err != nil {
@@ -27615,6 +27633,18 @@ func (c *Client) DeclineInvite(ctx context.Context, body DeclineInviteJSONReques
 
 func (c *Client) GlobalUserDelete(ctx context.Context, email string, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGlobalUserDeleteRequest(c.Server, email)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) DeleteAccount(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteAccountRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -48412,6 +48442,33 @@ func NewAcceptInviteRequestWithBody(server string, contentType string, body io.R
 	return req, nil
 }
 
+// NewGetAccountDeletionPreviewRequest generates requests for GetAccountDeletionPreview
+func NewGetAccountDeletionPreviewRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/users/account_deletion_preview")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetRunnableRequest generates requests for GetRunnable
 func NewGetRunnableRequest(server string) (*http.Request, error) {
 	var err error
@@ -48687,6 +48744,33 @@ func NewGlobalUserDeleteRequest(server string, email string) (*http.Request, err
 	}
 
 	req, err := http.NewRequest("DELETE", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteAccountRequest generates requests for DeleteAccount
+func NewDeleteAccountRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/users/delete_account")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("POST", queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -102887,6 +102971,9 @@ type ClientWithResponsesInterface interface {
 
 	AcceptInviteWithResponse(ctx context.Context, body AcceptInviteJSONRequestBody, reqEditors ...RequestEditorFn) (*AcceptInviteResponse, error)
 
+	// GetAccountDeletionPreviewWithResponse request
+	GetAccountDeletionPreviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAccountDeletionPreviewResponse, error)
+
 	// GetRunnableWithResponse request
 	GetRunnableWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetRunnableResponse, error)
 
@@ -102918,6 +103005,9 @@ type ClientWithResponsesInterface interface {
 
 	// GlobalUserDeleteWithResponse request
 	GlobalUserDeleteWithResponse(ctx context.Context, email string, reqEditors ...RequestEditorFn) (*GlobalUserDeleteResponse, error)
+
+	// DeleteAccountWithResponse request
+	DeleteAccountWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteAccountResponse, error)
 
 	// GetCurrentEmailWithResponse request
 	GetCurrentEmailWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetCurrentEmailResponse, error)
@@ -110231,6 +110321,43 @@ func (r AcceptInviteResponse) StatusCode() int {
 	return 0
 }
 
+type GetAccountDeletionPreviewResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]struct {
+		Archived bool   `json:"archived"`
+		Id       string `json:"id"`
+		Name     string `json:"name"`
+
+		// OtherAdmins admins besides the account who can log in, service accounts excluded
+		OtherAdmins int `json:"other_admins"`
+
+		// OtherMembers enabled members besides the account, service accounts excluded
+		OtherMembers int `json:"other_members"`
+
+		// PaidPlan what the workspace is paying under, which has to end before it is deleted
+		PaidPlan          *GetAccountDeletionPreview200PaidPlan `json:"paid_plan,omitempty"`
+		ParentWorkspaceId *string                               `json:"parent_workspace_id,omitempty"`
+	}
+}
+type GetAccountDeletionPreview200PaidPlan string
+
+// Status returns HTTPResponse.Status
+func (r GetAccountDeletionPreviewResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetAccountDeletionPreviewResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type GetRunnableResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -110410,6 +110537,27 @@ func (r GlobalUserDeleteResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r GlobalUserDeleteResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type DeleteAccountResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteAccountResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteAccountResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -133209,6 +133357,15 @@ func (c *ClientWithResponses) AcceptInviteWithResponse(ctx context.Context, body
 	return ParseAcceptInviteResponse(rsp)
 }
 
+// GetAccountDeletionPreviewWithResponse request returning *GetAccountDeletionPreviewResponse
+func (c *ClientWithResponses) GetAccountDeletionPreviewWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetAccountDeletionPreviewResponse, error) {
+	rsp, err := c.GetAccountDeletionPreview(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetAccountDeletionPreviewResponse(rsp)
+}
+
 // GetRunnableWithResponse request returning *GetRunnableResponse
 func (c *ClientWithResponses) GetRunnableWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetRunnableResponse, error) {
 	rsp, err := c.GetRunnable(ctx, reqEditors...)
@@ -133311,6 +133468,15 @@ func (c *ClientWithResponses) GlobalUserDeleteWithResponse(ctx context.Context, 
 		return nil, err
 	}
 	return ParseGlobalUserDeleteResponse(rsp)
+}
+
+// DeleteAccountWithResponse request returning *DeleteAccountResponse
+func (c *ClientWithResponses) DeleteAccountWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*DeleteAccountResponse, error) {
+	rsp, err := c.DeleteAccount(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteAccountResponse(rsp)
 }
 
 // GetCurrentEmailWithResponse request returning *GetCurrentEmailResponse
@@ -147842,6 +148008,46 @@ func ParseAcceptInviteResponse(rsp *http.Response) (*AcceptInviteResponse, error
 	return response, nil
 }
 
+// ParseGetAccountDeletionPreviewResponse parses an HTTP response from a GetAccountDeletionPreviewWithResponse call
+func ParseGetAccountDeletionPreviewResponse(rsp *http.Response) (*GetAccountDeletionPreviewResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetAccountDeletionPreviewResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []struct {
+			Archived bool   `json:"archived"`
+			Id       string `json:"id"`
+			Name     string `json:"name"`
+
+			// OtherAdmins admins besides the account who can log in, service accounts excluded
+			OtherAdmins int `json:"other_admins"`
+
+			// OtherMembers enabled members besides the account, service accounts excluded
+			OtherMembers int `json:"other_members"`
+
+			// PaidPlan what the workspace is paying under, which has to end before it is deleted
+			PaidPlan          *GetAccountDeletionPreview200PaidPlan `json:"paid_plan,omitempty"`
+			ParentWorkspaceId *string                               `json:"parent_workspace_id,omitempty"`
+		}
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
 // ParseGetRunnableResponse parses an HTTP response from a GetRunnableWithResponse call
 func ParseGetRunnableResponse(rsp *http.Response) (*GetRunnableResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -148007,6 +148213,22 @@ func ParseGlobalUserDeleteResponse(rsp *http.Response) (*GlobalUserDeleteRespons
 	}
 
 	response := &GlobalUserDeleteResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	return response, nil
+}
+
+// ParseDeleteAccountResponse parses an HTTP response from a DeleteAccountWithResponse call
+func ParseDeleteAccountResponse(rsp *http.Response) (*DeleteAccountResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteAccountResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
