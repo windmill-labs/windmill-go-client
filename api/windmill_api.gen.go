@@ -21061,6 +21061,9 @@ type ClientInterface interface {
 
 	ResetPassword(ctx context.Context, body ResetPasswordJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetSignupStatus request
+	GetSignupStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetClientIp request
 	GetClientIp(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -24791,6 +24794,9 @@ type ClientInterface interface {
 	// ListWorkspaces request
 	ListWorkspaces(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListArchivedWorkspaces request
+	ListArchivedWorkspaces(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListWorkspacesAsSuperAdmin request
 	ListWorkspacesAsSuperAdmin(ctx context.Context, params *ListWorkspacesAsSuperAdminParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
@@ -25149,6 +25155,18 @@ func (c *Client) ResetPasswordWithBody(ctx context.Context, contentType string, 
 
 func (c *Client) ResetPassword(ctx context.Context, body ResetPasswordJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewResetPasswordRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+func (c *Client) GetSignupStatus(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetSignupStatusRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -41587,6 +41605,18 @@ func (c *Client) ListWorkspaces(ctx context.Context, reqEditors ...RequestEditor
 	return c.Client.Do(req)
 }
 
+func (c *Client) ListArchivedWorkspaces(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListArchivedWorkspacesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 func (c *Client) ListWorkspacesAsSuperAdmin(ctx context.Context, params *ListWorkspacesAsSuperAdminParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListWorkspacesAsSuperAdminRequest(c.Server, params)
 	if err != nil {
@@ -42462,6 +42492,33 @@ func NewResetPasswordRequestWithBody(server string, contentType string, body io.
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewGetSignupStatusRequest generates requests for GetSignupStatus
+func NewGetSignupStatusRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/auth/signup_status")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -101942,6 +101999,33 @@ func NewListWorkspacesRequest(server string) (*http.Request, error) {
 	return req, nil
 }
 
+// NewListArchivedWorkspacesRequest generates requests for ListArchivedWorkspaces
+func NewListArchivedWorkspacesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/workspaces/list_archived")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest("GET", queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListWorkspacesAsSuperAdminRequest generates requests for ListWorkspacesAsSuperAdmin
 func NewListWorkspacesAsSuperAdminRequest(server string, params *ListWorkspacesAsSuperAdminParams) (*http.Request, error) {
 	var err error
@@ -102269,6 +102353,9 @@ type ClientWithResponsesInterface interface {
 	ResetPasswordWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ResetPasswordResponse, error)
 
 	ResetPasswordWithResponse(ctx context.Context, body ResetPasswordJSONRequestBody, reqEditors ...RequestEditorFn) (*ResetPasswordResponse, error)
+
+	// GetSignupStatusWithResponse request
+	GetSignupStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSignupStatusResponse, error)
 
 	// GetClientIpWithResponse request
 	GetClientIpWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetClientIpResponse, error)
@@ -106000,6 +106087,9 @@ type ClientWithResponsesInterface interface {
 	// ListWorkspacesWithResponse request
 	ListWorkspacesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListWorkspacesResponse, error)
 
+	// ListArchivedWorkspacesWithResponse request
+	ListArchivedWorkspacesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListArchivedWorkspacesResponse, error)
+
 	// ListWorkspacesAsSuperAdminWithResponse request
 	ListWorkspacesAsSuperAdminWithResponse(ctx context.Context, params *ListWorkspacesAsSuperAdminParams, reqEditors ...RequestEditorFn) (*ListWorkspacesAsSuperAdminResponse, error)
 
@@ -106537,6 +106627,33 @@ func (r ResetPasswordResponse) Status() string {
 
 // StatusCode returns HTTPResponse.StatusCode
 func (r ResetPasswordResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+type GetSignupStatusResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *struct {
+		Disabled bool `json:"disabled"`
+
+		// Message the reason to show, set when disabled
+		Message *string `json:"message,omitempty"`
+	}
+}
+
+// Status returns HTTPResponse.Status
+func (r GetSignupStatusResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetSignupStatusResponse) StatusCode() int {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.StatusCode
 	}
@@ -131016,6 +131133,28 @@ func (r ListWorkspacesResponse) StatusCode() int {
 	return 0
 }
 
+type ListArchivedWorkspacesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	JSON200      *[]Workspace
+}
+
+// Status returns HTTPResponse.Status
+func (r ListArchivedWorkspacesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListArchivedWorkspacesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
 type ListWorkspacesAsSuperAdminResponse struct {
 	Body         []byte
 	HTTPResponse *http.Response
@@ -131377,6 +131516,15 @@ func (c *ClientWithResponses) ResetPasswordWithResponse(ctx context.Context, bod
 		return nil, err
 	}
 	return ParseResetPasswordResponse(rsp)
+}
+
+// GetSignupStatusWithResponse request returning *GetSignupStatusResponse
+func (c *ClientWithResponses) GetSignupStatusWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetSignupStatusResponse, error) {
+	rsp, err := c.GetSignupStatus(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetSignupStatusResponse(rsp)
 }
 
 // GetClientIpWithResponse request returning *GetClientIpResponse
@@ -143323,6 +143471,15 @@ func (c *ClientWithResponses) ListWorkspacesWithResponse(ctx context.Context, re
 	return ParseListWorkspacesResponse(rsp)
 }
 
+// ListArchivedWorkspacesWithResponse request returning *ListArchivedWorkspacesResponse
+func (c *ClientWithResponses) ListArchivedWorkspacesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListArchivedWorkspacesResponse, error) {
+	rsp, err := c.ListArchivedWorkspaces(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListArchivedWorkspacesResponse(rsp)
+}
+
 // ListWorkspacesAsSuperAdminWithResponse request returning *ListWorkspacesAsSuperAdminResponse
 func (c *ClientWithResponses) ListWorkspacesAsSuperAdminWithResponse(ctx context.Context, params *ListWorkspacesAsSuperAdminParams, reqEditors ...RequestEditorFn) (*ListWorkspacesAsSuperAdminResponse, error) {
 	rsp, err := c.ListWorkspacesAsSuperAdmin(ctx, params, reqEditors...)
@@ -143935,6 +144092,37 @@ func ParseResetPasswordResponse(rsp *http.Response) (*ResetPasswordResponse, err
 	switch {
 	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
 		var dest PasswordResetResponse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseGetSignupStatusResponse parses an HTTP response from a GetSignupStatusWithResponse call
+func ParseGetSignupStatusResponse(rsp *http.Response) (*GetSignupStatusResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetSignupStatusResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Disabled bool `json:"disabled"`
+
+			// Message the reason to show, set when disabled
+			Message *string `json:"message,omitempty"`
+		}
 		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
 			return nil, err
 		}
@@ -168697,6 +168885,32 @@ func ParseListWorkspacesResponse(rsp *http.Response) (*ListWorkspacesResponse, e
 	}
 
 	response := &ListWorkspacesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest []Workspace
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseListArchivedWorkspacesResponse parses an HTTP response from a ListArchivedWorkspacesWithResponse call
+func ParseListArchivedWorkspacesResponse(rsp *http.Response) (*ListArchivedWorkspacesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListArchivedWorkspacesResponse{
 		Body:         bodyBytes,
 		HTTPResponse: rsp,
 	}
